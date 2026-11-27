@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// Page sans en-tête, pied de page ni menu du bas.
+definePageMeta({ layout: 'auth' })
+
 const api = useApi()
 const toast = useToast()
 const step = ref<1 | 2 | 3>(1)

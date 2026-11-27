@@ -25,8 +25,10 @@ const genre = computed(() => props.series.categories[0])
       <div class="poster-shade" />
       <span v-if="series.is_new" class="badge badge-new corner">Nouveau</span>
       <span v-if="completed" class="badge badge-gold corner right" title="Série terminée"><AppIcon name="trophy" :size="12" /></span>
-      <span class="episodes"><span class="dot-play"><AppIcon name="play" :size="9" /></span>{{ series.episodes_count }} épisodes</span>
-      <span v-if="series.view_count" class="views"><AppIcon name="eye" :size="13" />{{ formatViews(series.view_count) }}</span>
+      <div class="meta">
+        <span class="episodes"><span class="dot-play"><AppIcon name="play" :size="9" /></span>{{ series.episodes_count }}<span class="ep-word">épisodes</span><span class="ep-short">ép.</span></span>
+        <span v-if="series.view_count" class="views"><AppIcon name="eye" :size="13" />{{ formatViews(series.view_count) }}</span>
+      </div>
       <div v-if="progress" class="progress"><i :style="{ width: `${Math.min(100, Math.max(4, progress))}%` }" /></div>
       <span class="play"><AppIcon name="play" :size="22" /></span>
     </div>
@@ -46,13 +48,21 @@ const genre = computed(() => props.series.categories[0])
 .poster-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0, 0, 0, .72), transparent 38%); }
 .corner { position: absolute; top: 8px; left: 8px; }
 .corner.right { left: auto; right: 8px; }
-.episodes {
-  position: absolute; left: 10px; bottom: 9px; display: inline-flex; align-items: center; gap: 6px;
-  color: #fff; font-size: .84rem; font-weight: 600; text-shadow: 0 1px 6px rgba(0, 0, 0, .6);
+.meta {
+  position: absolute; left: 10px; right: 10px; bottom: 9px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  color: #fff; font-weight: 600; text-shadow: 0 1px 6px rgba(0, 0, 0, .6); white-space: nowrap;
 }
-.views {
-  position: absolute; right: 10px; bottom: 9px; display: inline-flex; align-items: center; gap: 4px;
-  color: #fff; font-size: .8rem; font-weight: 600; text-shadow: 0 1px 6px rgba(0, 0, 0, .6);
+.episodes { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: .84rem; }
+.views { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font-size: .8rem; }
+.ep-short { display: none; }
+/* Affiche étroite (téléphone) : « 12 ép. » au lieu de « 12 épisodes » pour laisser la place aux vues. */
+.poster { container-type: inline-size; }
+@container (max-width: 175px) {
+  .meta { left: 8px; right: 8px; bottom: 8px; gap: 6px; }
+  .episodes { font-size: .76rem; gap: 4px; }
+  .views { font-size: .74rem; }
+  .ep-word { display: none; }
+  .ep-short { display: inline; }
 }
 .dot-play { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .92); color: #111; }
 .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, .25); }

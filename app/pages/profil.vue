@@ -75,9 +75,9 @@ useSeoMeta({ title: 'Mon profil', robots: 'noindex' })
       <template v-if="auth.user.value">
         <section v-reveal="{ selector: '.r', stagger: 0.06 }" class="head">
           <div class="r avatar" :class="{ premium: auth.isSubscribed.value }">{{ initials }}</div>
-          <div class="r">
+          <div class="r who">
             <h1>{{ auth.user.value.full_name || 'Mon profil' }}</h1>
-            <p class="muted">{{ auth.user.value.email }}</p>
+            <p class="muted email">{{ auth.user.value.email }}</p>
           </div>
         </section>
 
@@ -151,13 +151,17 @@ useSeoMeta({ title: 'Mon profil', robots: 'noindex' })
 <style scoped>
 .narrow { max-width: 820px; }
 .head { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
+.who { min-width: 0; }
+.who h1 { font-size: clamp(1.35rem, 2vw + .9rem, 2.2rem); overflow-wrap: anywhere; }
+.email { overflow-wrap: anywhere; }
 .avatar { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; font-size: 1.5rem; font-weight: 850; background: var(--surface-2); border: 3px solid var(--border); flex-shrink: 0; }
 .avatar.premium { border-color: var(--gold); }
-.sub { display: flex; align-items: center; gap: 14px; padding: 16px; }
+.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; padding: 16px; }
+.sub .grow { flex: 1 1 180px; min-width: 0; }
 .sub.on { border-color: rgba(245, 180, 0, .5); }
 .sub.on > :first-child { color: var(--gold); }
 .small { font-size: .85rem; }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
 .stat { padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .stat b { font-size: 1.4rem; }
 .stat span { font-size: .8rem; }
@@ -168,6 +172,14 @@ useSeoMeta({ title: 'Mon profil', robots: 'noindex' })
 .menu-item .end { margin-left: auto; color: var(--faint); }
 .danger { color: #ff5a5f; }
 .pad { padding: 60px 0; }
+@media (max-width: 420px) {
+  .head { gap: 12px; }
+  .avatar { width: 56px; height: 56px; font-size: 1.15rem; }
+  .sub .btn { flex: 1 1 100%; }
+  .stat { padding: 12px 6px; }
+  .stat b { font-size: 1.2rem; }
+  .menu-item { padding: 14px; }
+}
 .spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--primary); animation: spin .8s linear infinite; display: inline-block; }
 @keyframes spin { to { transform: rotate(360deg); } }
 </style>

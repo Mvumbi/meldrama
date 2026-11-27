@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// Page sans en-tête, pied de page ni menu du bas.
+definePageMeta({ layout: 'auth' })
+
 const auth = useAuth()
 const route = useRoute()
 const redirect = computed(() => safeRedirect(route.query.redirect))

@@ -29,7 +29,7 @@ const year = new Date().getFullYear()
         <NuxtLink to="/inscription">Créer un compte</NuxtLink>
         <NuxtLink to="/mot-de-passe-oublie">Mot de passe oublié</NuxtLink>
       </nav>
-      <nav aria-label="Contact">
+      <nav aria-label="Contact" class="contact">
         <h3>Contact</h3>
         <a :href="`mailto:${config.public.contactEmail}`">{{ config.public.contactEmail }}</a>
         <a v-if="config.public.facebookUrl" :href="config.public.facebookUrl" target="_blank" rel="noopener noreferrer">Facebook</a>
@@ -42,18 +42,24 @@ const year = new Date().getFullYear()
 
 <style scoped>
 .footer { margin-top: 48px; padding: 40px 0 calc(var(--bottom-nav-h) + 28px); background: var(--bg-soft); border-top: 1px solid var(--border); }
-.cols { display: grid; gap: 28px; grid-template-columns: 1fr 1fr; }
+.cols { display: grid; gap: 28px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Sur mobile, le contact prend toute la largeur : l'adresse email tient sur une ligne. */
+.contact { grid-column: 1 / -1; }
 .brand-col { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; max-width: 420px; }
 .app-box { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
 .app-title { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1rem; color: var(--text); }
 .app-title:hover { color: var(--primary); }
 nav { display: flex; flex-direction: column; gap: 10px; }
 nav h3 { font-size: 1.1rem; margin-bottom: 4px; }
-nav a { color: var(--muted); font-size: 1rem; overflow-wrap: anywhere; }
+nav a { color: var(--muted); font-size: 1rem; overflow-wrap: break-word; min-width: 0; }
 nav a:hover { color: var(--text); }
 .bottom { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--border); font-size: .82rem; text-align: center; }
-@media (min-width: 760px) {
-  .cols { grid-template-columns: 1.6fr 1fr 1fr 1fr; }
+@media (min-width: 640px) {
+  .cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .contact { grid-column: auto; }
+}
+@media (min-width: 1100px) {
+  .cols { grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); }
   .brand-col { grid-column: auto; }
 }
 @media (min-width: 900px) { .footer { padding-bottom: 28px; } }

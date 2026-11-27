@@ -63,10 +63,11 @@ async function nativeShare() {
 </template>
 
 <style scoped>
-.share { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+.share { display: flex; flex-wrap: wrap; gap: 14px; padding-bottom: 4px; }
 .target { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; cursor: pointer; padding: 0; flex-shrink: 0; }
 .circle { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: #fff; transition: transform .18s var(--ease); }
 .circle.neutral { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
 .target:hover .circle { transform: translateY(-2px); }
 .label { font-size: .75rem; font-weight: 600; color: var(--muted); }
+@media (max-width: 420px) { .share { gap: 10px 12px; } .circle { width: 46px; height: 46px; } }
 </style>

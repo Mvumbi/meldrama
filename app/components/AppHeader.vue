@@ -99,6 +99,18 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 }
 .search:focus-within { border-color: var(--primary); }
 .search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 1rem; outline: none; }
+/* Téléphones étroits : logo et boutons plus compacts pour que tout tienne sur une ligne. */
+@media (max-width: 400px) {
+  .header-inner { gap: 10px; }
+  .actions { gap: 6px; }
+  .avatar { width: 40px; height: 40px; font-size: .85rem; }
+  .logo-link :deep(.brand) { gap: 7px; }
+  .logo-link :deep(.brand-logo) { width: 36px; height: 36px; }
+  .logo-link :deep(.brand-name) { font-size: 1.12rem; }
+}
+@media (max-width: 330px) {
+  .logo-link :deep(.brand-name) { display: none; }
+}
 @media (min-width: 900px) {
   .desktop-nav { display: flex; }
   .login-btn { display: inline-flex; }

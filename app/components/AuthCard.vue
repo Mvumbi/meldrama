@@ -3,20 +3,28 @@ defineProps<{ title: string; subtitle?: string }>()
 </script>
 
 <template>
-  <div class="auth page">
-    <div v-reveal="{ y: 30 }" class="auth-card card">
-      <NuxtLink to="/" class="logo" aria-label="Accueil"><BrandLogo :size="54" :with-name="false" /></NuxtLink>
-      <h1>{{ title }}</h1>
-      <p v-if="subtitle" class="muted sub">{{ subtitle }}</p>
-      <slot />
-    </div>
+  <div v-reveal="{ y: 24 }" class="auth-card card">
+    <NuxtLink to="/" class="logo" aria-label="Accueil"><BrandLogo :size="48" :with-name="false" /></NuxtLink>
+    <h1>{{ title }}</h1>
+    <p v-if="subtitle" class="muted sub">{{ subtitle }}</p>
+    <slot />
   </div>
 </template>
 
 <style scoped>
-.auth { display: grid; place-items: center; padding-inline: 16px; background: radial-gradient(circle at 50% 0%, rgba(224, 38, 43, .16), transparent 55%); }
-.auth-card { width: 100%; max-width: 500px; padding: clamp(22px, 4vw, 36px); display: flex; flex-direction: column; gap: 14px; box-shadow: var(--shadow); }
+/* Carte compacte et toujours contenue dans l'écran, quelle que soit sa largeur. */
+.auth-card {
+  width: 100%; max-width: 420px; min-width: 0; padding: clamp(20px, 5vw, 32px);
+  display: flex; flex-direction: column; gap: 14px; box-shadow: var(--shadow);
+}
+.auth-card :deep(form),
+.auth-card :deep(.field) { min-width: 0; }
 .logo { align-self: center; }
-h1 { text-align: center; font-size: clamp(1.4rem, 1vw + 1.1rem, 1.8rem); }
-.sub { text-align: center; margin-top: -6px; }
+h1 { text-align: center; font-size: clamp(1.35rem, 1.2vw + 1rem, 1.7rem); }
+.sub { text-align: center; margin-top: -6px; font-size: .95rem; }
+@media (max-width: 400px) {
+  .auth-card { gap: 12px; border-radius: 18px; }
+  .logo :deep(.brand-logo) { width: 42px; height: 42px; }
+  .sub { font-size: .9rem; }
+}
 </style>

@@ -23,7 +23,7 @@ const side = computed(() => props.items.slice(1, 3))
         <div class="tags">
           <span v-for="c in main.categories" :key="c.id" class="tag">{{ c.name }}</span>
         </div>
-        <span class="btn btn-primary cta"><AppIcon name="play" :size="18" /> Regarder l’épisode 1</span>
+        <span class="btn btn-primary cta"><AppIcon name="play" :size="18" /> <span class="cta-long">Regarder l’épisode 1</span><span class="cta-short">Regarder</span></span>
       </div>
       <div class="glow" />
     </NuxtLink>
@@ -73,6 +73,7 @@ const side = computed(() => props.items.slice(1, 3))
 .tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .tag { padding: 5px 12px; border-radius: 999px; font-size: .82rem; font-weight: 600; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); }
 .cta { align-self: flex-start; margin-top: 6px; }
+.cta-short { display: none; }
 .glow { position: absolute; z-index: -1; right: -120px; top: -120px; width: 360px; height: 360px; border-radius: 50%; background: radial-gradient(circle, rgba(224, 38, 43, .22), transparent 70%); }
 .side { display: grid; gap: 18px; }
 .small { grid-template-columns: 128px minmax(0, 1fr); }
@@ -80,6 +81,23 @@ const side = computed(() => props.items.slice(1, 3))
 .small-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .small-body h3 { font-size: 1.2rem; font-weight: 750; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .small-syn { -webkit-line-clamp: 3; font-size: .95rem; }
+/* Téléphones étroits : affiche plus petite, textes et bouton plus compacts. */
+@media (max-width: 420px) {
+  .featured, .side { gap: 14px; }
+  .big { grid-template-columns: 112px minmax(0, 1fr); }
+  .small { grid-template-columns: 100px minmax(0, 1fr); }
+  .big-body, .small-body { padding: 12px; gap: 5px; }
+  .big-title { font-size: 1.12rem; }
+  .small-body h3 { font-size: 1.02rem; }
+  .count { font-size: .86rem; }
+  .big .synopsis { -webkit-line-clamp: 2; font-size: .82rem; }
+  .small-syn { -webkit-line-clamp: 2; font-size: .84rem; }
+  .small .tags .tag:nth-child(n + 2) { display: none; }
+  .tag { padding: 3px 10px; font-size: .76rem; }
+  .big .cta { min-height: 36px; padding: 0 14px; }
+  .cta-long { display: none; }
+  .cta-short { display: inline; }
+}
 @media (hover: hover) {
   .big:hover, .small:hover { transform: translateY(-3px); border-color: rgba(224, 38, 43, .45); box-shadow: 0 20px 50px rgba(0, 0, 0, .3); }
   .big:hover img, .small:hover img { transform: scale(1.05); }
