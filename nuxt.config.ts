@@ -7,6 +7,10 @@
 const apiBase = (process.env.NUXT_API_BASE || 'http://localhost:8000').replace(/\/+$/, '')
 const apiOrigin = new URL(apiBase).origin
 const isHttpsApi = apiOrigin.startsWith('https://')
+// Adresse publique du site (liens canoniques, sitemap, partage, anti-CSRF).
+// Ordre : NUXT_PUBLIC_SITE_URL, sinon le domaine de production fourni par Vercel, sinon le local.
+const vercelDomain = process.env.VERCEL_ENV === 'production' ? process.env.VERCEL_PROJECT_PRODUCTION_URL : ''
+const siteUrl = (process.env.NUXT_PUBLIC_SITE_URL || (vercelDomain ? `https://${vercelDomain}` : 'http://localhost:3000')).replace(/\/+$/, '')
 // Domaines supplémentaires autorisés pour les vidéos HLS (CDN), séparés par des espaces.
 const videoOrigins = (process.env.NUXT_VIDEO_ORIGINS || 'https:').split(/\s+/).filter(Boolean)
 
@@ -26,7 +30,7 @@ export default defineNuxtConfig({
     // Cookies « Secure » (https). Laisser true en production.
     cookieSecure: isHttpsApi,
     public: {
-      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000',
+      siteUrl,
       siteName: 'MelDrama',
       freeEpisodesHint: 2,
       // Pied de page (modifiables sans recompiler : NUXT_PUBLIC_CONTACT_EMAIL, NUXT_PUBLIC_FACEBOOK_URL…)
@@ -148,7 +152,7 @@ export default defineNuxtConfig({
     requestSizeLimiter: { maxRequestSizeInBytes: 64_000, maxUploadFileRequestInBytes: 64_000, throwError: true },
     // Les entrées sont validées par Django et toutes les sorties sont échappées par Vue (+ CSP).
     xssValidator: false,
-    corsHandler: { origin: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000', methods: ['GET', 'POST', 'PATCH'] },
+    corsHandler: { origin: siteUrl, methods: ['GET', 'POST', 'PATCH'] },
     allowedMethodsRestricter: { methods: ['GET', 'HEAD', 'POST', 'PATCH', 'OPTIONS'], throwError: true },
   },
 
