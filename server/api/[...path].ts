@@ -39,6 +39,10 @@ export default defineEventHandler(async (event) => {
     if (ALLOWED_QUERY.has(key) && typeof value === 'string') query[key] = value.slice(0, 1000)
   }
   const body = method === 'GET' ? undefined : await readBody(event)
-  const result = await callDjango(event, `/api/${path}`, { method: rule.method, body, query })
+  const load = () => callDjango(event, `/api/${path}`, { method: rule.method, body, query })
+  // Visiteur non connecté + données publiques : réponse servie depuis un cache court (plus rapide).
+  const result = isCacheable(method, path) && isAnonymous(event)
+    ? await cachedCall(path, query, load)
+    : await load()
   return relay(event, result)
 })

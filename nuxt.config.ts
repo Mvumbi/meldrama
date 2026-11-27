@@ -48,14 +48,22 @@ export default defineNuxtConfig({
       titleTemplate: '%s · MelDrama',
       meta: [
         { name: 'description', content: 'MelDrama : des séries courtes et addictives à regarder en vertical. Les 2 premiers épisodes sont gratuits.' },
-        { name: 'theme-color', content: '#0B0B10' },
-        { name: 'color-scheme', content: 'dark light' },
+        { name: 'theme-color', content: '#F6F6F9' },
+        { name: 'color-scheme', content: 'light dark' },
         { property: 'og:site_name', content: 'MelDrama' },
         { property: 'og:locale', content: 'fr_FR' },
+        { name: 'application-name', content: 'MelDrama' },
+        { name: 'apple-mobile-web-app-title', content: 'MelDrama' },
+        { name: 'format-detection', content: 'telephone=no' },
       ],
       link: [
-        { rel: 'icon', type: 'image/png', href: '/logo.png' },
-        { rel: 'apple-touch-icon', href: '/logo.png' },
+        { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+        { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32.png' },
+        { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },
+        { rel: 'manifest', href: '/site.webmanifest' },
+        // Affiches et vidéos servies par l'API : connexion ouverte à l'avance (affichage plus rapide).
+        { rel: 'preconnect', href: apiOrigin },
+        { rel: 'dns-prefetch', href: apiOrigin },
       ],
     },
     pageTransition: { name: 'page', mode: 'out-in' },
@@ -64,6 +72,11 @@ export default defineNuxtConfig({
   routeRules: {
     // Fichiers construits : cache long (noms versionnés).
     '/_nuxt/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
+    // Images du dossier public : gardées 7 jours par le navigateur (affichage instantané ensuite).
+    '/badges/**': { headers: { 'cache-control': 'public, max-age=604800, stale-while-revalidate=86400' } },
+    '/logo-128.webp': { headers: { 'cache-control': 'public, max-age=604800, stale-while-revalidate=86400' } },
+    '/og-image.jpg': { headers: { 'cache-control': 'public, max-age=604800' } },
+    '/favicon.ico': { headers: { 'cache-control': 'public, max-age=604800' } },
     // Pages personnelles : jamais en cache partagé.
     '/profil': { headers: { 'cache-control': 'no-store' } },
     '/ma-liste': { headers: { 'cache-control': 'no-store' } },

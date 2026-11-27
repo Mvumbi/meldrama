@@ -4,6 +4,7 @@ import type { NuxtError } from '#app'
 const props = defineProps<{ error: NuxtError }>()
 const notFound = computed(() => props.error.statusCode === 404)
 const { isDark } = useTheme()
+useSeoMeta({ robots: 'noindex, nofollow' })
 useHead({ htmlAttrs: { class: computed(() => (isDark.value ? 'theme-dark' : 'theme-light')) }, title: notFound.value ? 'Page introuvable' : 'Erreur' })
 </script>
 

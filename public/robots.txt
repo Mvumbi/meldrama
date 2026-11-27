@@ -1,3 +1,4 @@
+# MelDrama — règles pour les moteurs de recherche
 User-agent: *
 Allow: /
 Disallow: /api/
@@ -8,3 +9,5 @@ Disallow: /paiement/
 Disallow: /connexion
 Disallow: /inscription
 Disallow: /mot-de-passe-oublie
+
+Sitemap: https://meldrama.com/sitemap.xml

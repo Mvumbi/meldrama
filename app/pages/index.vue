@@ -50,18 +50,55 @@ function sectionTitle(key: string, title: string) {
   return SECTION_TITLES[key] || title
 }
 
+const config = useRuntimeConfig()
+const site = config.public.siteUrl.replace(/\/+$/, '')
+const DESCRIPTION = 'MelDrama : séries courtes et dramas en plein écran vertical. Romance, vengeance, famille, milliardaires… Les 2 premiers épisodes de chaque série sont gratuits.'
 useSeoMeta({
-  title: 'Séries courtes à regarder en vertical',
-  ogTitle: 'MelDrama — des séries courtes et addictives',
-  description: 'Regarde des séries dramatiques courtes. Les 2 premiers épisodes de chaque série sont gratuits.',
-  ogDescription: 'Regarde des séries dramatiques courtes. Les 2 premiers épisodes de chaque série sont gratuits.',
-  ogImage: () => featured.value[0]?.cover_horizontal || featured.value[0]?.cover_vertical || undefined,
-  twitterCard: 'summary_large_image',
+  title: 'MelDrama — Séries courtes et dramas à regarder en vertical',
+  titleTemplate: '%s',
+  description: DESCRIPTION,
+  ogTitle: 'MelDrama — Séries courtes et dramas à regarder en vertical',
+  ogDescription: DESCRIPTION,
+})
+// Données structurées : Google comprend qui est MelDrama et peut afficher une barre de recherche.
+useHead({
+  script: [{
+    key: 'ld-home',
+    type: 'application/ld+json',
+    innerHTML: JSON.stringify({
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'Organization',
+          '@id': `${site}/#organization`,
+          name: 'MelDrama',
+          url: `${site}/`,
+          logo: `${site}/icon-512.png`,
+          ...(config.public.contactEmail ? { email: config.public.contactEmail } : {}),
+          sameAs: [config.public.facebookUrl, config.public.tiktokUrl].filter(Boolean),
+        },
+        {
+          '@type': 'WebSite',
+          '@id': `${site}/#website`,
+          name: 'MelDrama',
+          url: `${site}/`,
+          inLanguage: 'fr',
+          publisher: { '@id': `${site}/#organization` },
+          potentialAction: {
+            '@type': 'SearchAction',
+            target: { '@type': 'EntryPoint', urlTemplate: `${site}/explorer?q={search_term_string}` },
+            'query-input': 'required name=search_term_string',
+          },
+        },
+      ],
+    }),
+  }],
 })
 </script>
 
 <template>
   <div class="page container home">
+    <h1 class="sr-only">MelDrama — séries courtes et dramas à regarder en plein écran vertical</h1>
     <FeaturedHero v-if="featured.length" :items="featured" />
     <div v-else-if="status === 'pending'" class="hero-skeleton">
       <div class="skeleton big" /><div class="side"><div class="skeleton" /><div class="skeleton" /></div>

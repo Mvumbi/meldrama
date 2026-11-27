@@ -4,7 +4,7 @@ import type { SeriesSummary } from '~/utils/types'
 /** Page de présentation de l'application mobile, avec les liens App Store et Google Play. */
 const api = useApi()
 const config = useRuntimeConfig()
-const { $gsap } = useNuxtApp()
+const nuxtApp = useNuxtApp()
 
 // Vraies affiches du catalogue pour l'aperçu du téléphone (contenu public, rendu côté serveur).
 const { data: posters } = await useAsyncData(
@@ -44,7 +44,7 @@ const faq = [
 const phone = ref<HTMLElement | null>(null)
 let floatTween: { kill: () => void } | null = null
 onMounted(() => {
-  const gsap = $gsap as typeof import('gsap').gsap | undefined
+  const gsap = nuxtApp.$gsap as typeof import('gsap').gsap | undefined
   if (!gsap || !phone.value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   gsap.from(phone.value, { y: 40, autoAlpha: 0, rotate: 4, duration: 0.9, ease: 'power3.out' })
   floatTween = gsap.to(phone.value, { y: -12, duration: 2.6, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 0.9 })
@@ -56,6 +56,39 @@ useSeoMeta({
   description: 'Télécharge l’application MelDrama sur l’App Store et Google Play : des séries courtes en plein écran vertical, où que tu sois.',
   ogTitle: 'MelDrama — l’application',
   ogDescription: 'Des séries courtes et intenses, en plein écran vertical. Disponible sur iPhone et Android.',
+})
+// Données structurées : application mobile + questions fréquentes (peuvent apparaître dans Google).
+const site = config.public.siteUrl.replace(/\/+$/, '')
+const storeLinks = [config.public.appStoreUrl, config.public.playStoreUrl].filter((u): u is string => typeof u === 'string' && u.startsWith('https://'))
+useHead({
+  script: [{
+    key: 'ld-app',
+    type: 'application/ld+json',
+    innerHTML: JSON.stringify({
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'MobileApplication',
+          name: 'MelDrama',
+          operatingSystem: 'ANDROID, IOS',
+          applicationCategory: 'EntertainmentApplication',
+          inLanguage: 'fr',
+          url: `${site}/application`,
+          image: `${site}/icon-512.png`,
+          offers: { '@type': 'Offer', price: '0', priceCurrency: 'XAF' },
+          ...(storeLinks.length ? { sameAs: storeLinks } : {}),
+        },
+        {
+          '@type': 'FAQPage',
+          mainEntity: faq.map((item) => ({
+            '@type': 'Question',
+            name: item.q,
+            acceptedAnswer: { '@type': 'Answer', text: item.a },
+          })),
+        },
+      ],
+    }),
+  }],
 })
 </script>
 

@@ -81,7 +81,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 .desktop-nav { display: none; gap: 4px; margin-left: 12px; }
 .nav-link {
   display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 999px;
-  font-weight: 650; font-size: 1.02rem; color: var(--muted); transition: color .18s, background .18s;
+  font-weight: 650; font-size: 1.02rem; color: var(--muted); white-space: nowrap; transition: color .18s, background .18s;
 }
 .nav-link:hover { color: var(--text); }
 .nav-link.router-link-exact-active { color: var(--text); background: var(--surface); }
@@ -94,7 +94,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 .avatar.premium { border-color: var(--gold); }
 .login-btn { display: none; }
 .search {
-  display: none; align-items: center; gap: 10px; margin-left: auto; width: min(400px, 30vw); height: 48px; padding: 0 18px;
+  display: none; align-items: center; gap: 10px; margin-left: auto; flex: 0 1 400px; min-width: 150px; height: 48px; padding: 0 18px;
   border-radius: 999px; background: color-mix(in srgb, var(--surface) 85%, transparent); border: 1px solid var(--border); color: var(--muted);
 }
 .search:focus-within { border-color: var(--primary); }
@@ -114,6 +114,11 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 @media (min-width: 900px) {
   .desktop-nav { display: flex; }
   .login-btn { display: inline-flex; }
+}
+@media (min-width: 900px) and (max-width: 1279px) {
+  .header-inner { gap: 14px; }
+  .desktop-nav { margin-left: 4px; gap: 2px; }
+  .nav-link { padding: 9px 12px; font-size: .98rem; }
 }
 @media (min-width: 1100px) {
   .search { display: flex; }

@@ -4,7 +4,7 @@ withDefaults(defineProps<{ size?: number; withName?: boolean }>(), { size: 40, w
 
 <template>
   <span class="brand">
-    <img src="/logo.png" :width="size" :height="size" alt="" class="brand-logo">
+    <img src="/logo-128.webp" :width="size" :height="size" alt="" class="brand-logo" decoding="async">
     <span v-if="withName" class="brand-name">Mel<span>Drama</span></span>
   </span>
 </template>

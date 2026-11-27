@@ -31,6 +31,7 @@ Version web de MelDrama, reliée à l'API Django : mêmes séries, mêmes compte
 - [Sécurité](#sécurité)
 - [Déploiement sur Vercel](#déploiement-sur-vercel)
 - [Domaine meldrama.com (DNS Hostinger)](#domaine-meldramacom-dns-hostinger)
+- [Référencement (SEO)](#référencement-seo)
 - [Configuration de l'API Django en production](#configuration-de-lapi-django-en-production)
 - [Checklist de mise en ligne](#checklist-de-mise-en-ligne)
 
@@ -202,7 +203,10 @@ sont saisies dans le tableau de bord de Vercel.
    ```
    Puis les variables facultatives (stores, contact…).
 4. **Node.js** : Settings → General → Node.js Version : 22.x ou plus récent.
-5. **Déployer**. Après chaque modification d'une variable lue à la compilation (`NUXT_API_BASE`,
+5. **Région des fonctions** (Settings → Functions → Function Region) : choisir la région la plus
+   proche du serveur Django (ex. Paris `cdg1` ou Francfort `fra1` si l'API est en Europe).
+   Chaque page interroge l'API : plus le serveur Nuxt est proche de Django, plus le site est rapide.
+6. **Déployer**. Après chaque modification d'une variable lue à la compilation (`NUXT_API_BASE`,
    `NUXT_VIDEO_ORIGINS`), relancer un déploiement (Deployments → Redeploy).
 
 Chaque `git push` sur `main` redéploie le site automatiquement. Les autres branches créent un aperçu sur une adresse `*.vercel.app`.
@@ -223,6 +227,29 @@ Chaque `git push` sur `main` redéploie le site automatiquement. Les autres bran
 3. Garder les enregistrements **MX** et **TXT** de la messagerie : ils ne gênent pas Vercel.
 4. Le sous-domaine de l'API (`api.meldrama.com`) garde son propre enregistrement **A** vers le serveur Django.
 5. Attendre la propagation (quelques minutes à quelques heures). Vercel crée le certificat HTTPS tout seul.
+
+## Référencement (SEO)
+
+Déjà en place dans le site :
+
+- Titres, descriptions et images de partage (Open Graph, X/Twitter) sur chaque page ; image par défaut `public/og-image.jpg`.
+- Adresse canonique sur chaque page (pas de doublons avec les paramètres d'URL).
+- Données structurées schema.org : `Organization` + `WebSite` avec barre de recherche (accueil), `TVSeries` +
+  fil d'Ariane (séries), `CollectionPage` (catégories), `MobileApplication` + `FAQPage` (application).
+- Plan du site généré automatiquement depuis l'API : `/sitemap.xml` (pages, catégories, séries et leurs affiches).
+- `robots.txt` : pages privées exclues (profil, liste, lecteur, paiement, connexion).
+- Les adresses de test Vercel (`*.vercel.app`) sont marquées `noindex` pour ne pas concurrencer `meldrama.com`.
+- Manifeste web, favicons et icône Apple.
+
+Après la mise en ligne :
+
+1. Ouvrir [Google Search Console](https://search.google.com/search-console), ajouter le domaine `meldrama.com`
+   (vérification par un enregistrement **TXT** chez Hostinger).
+2. Menu **Sitemaps** → envoyer `https://meldrama.com/sitemap.xml`.
+3. Tester une fiche série avec le [test des résultats enrichis](https://search.google.com/test/rich-results).
+4. Faire de même sur [Bing Webmaster Tools](https://www.bing.com/webmasters) (import possible depuis Search Console).
+
+> Si le domaine principal n'est pas `meldrama.com`, mettre à jour la ligne `Sitemap:` de `public/robots.txt`.
 
 ## Configuration de l'API Django en production
 

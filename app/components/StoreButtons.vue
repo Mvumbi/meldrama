@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Boutons de téléchargement de l'application (App Store / Google Play).
+ * Badges officiels de téléchargement de l'application (App Store / Google Play).
  * Les liens viennent de la configuration (NUXT_PUBLIC_APP_STORE_URL, NUXT_PUBLIC_PLAY_STORE_URL).
- * Un lien vide ou qui ne pointe pas vers le store officiel affiche « Bientôt disponible ».
+ * Un lien vide ou qui ne pointe pas vers le store officiel affiche le badge avec « Bientôt ».
  */
 const props = withDefaults(defineProps<{ size?: 'md' | 'sm'; align?: 'start' | 'center' }>(), { size: 'md', align: 'start' })
 
@@ -18,73 +18,76 @@ function safeStoreUrl(raw: unknown, hosts: string[]): string {
   }
 }
 
-const stores = computed(() => [
-  {
-    key: 'ios',
-    icon: 'phone',
-    small: 'Télécharger dans l’',
-    big: 'App Store',
-    platform: 'iPhone et iPad',
-    url: safeStoreUrl(config.public.appStoreUrl, ['apps.apple.com']),
-  },
-  {
-    key: 'android',
-    icon: 'play',
-    small: 'Disponible sur',
-    big: 'Google Play',
-    platform: 'Android',
-    url: safeStoreUrl(config.public.playStoreUrl, ['play.google.com']),
-  },
-])
+const appStoreUrl = computed(() => safeStoreUrl(config.public.appStoreUrl, ['apps.apple.com']))
+const playStoreUrl = computed(() => safeStoreUrl(config.public.playStoreUrl, ['play.google.com']))
 </script>
 
 <template>
-  <div class="stores" :class="[`size-${props.size}`, `align-${props.align}`]">
-    <template v-for="store in stores" :key="store.key">
-      <a
-        v-if="store.url"
-        :href="store.url"
-        class="store"
-        target="_blank"
-        rel="noopener noreferrer"
-        :aria-label="`${store.small} ${store.big} (${store.platform})`"
-      >
-        <span class="store-icon"><AppIcon :name="store.icon" :size="props.size === 'sm' ? 20 : 24" /></span>
-        <span class="store-text"><small>{{ store.small }}</small><b>{{ store.big }}</b></span>
-      </a>
-      <span
-        v-else
-        class="store soon"
-        role="img"
-        :aria-label="`${store.big} (${store.platform}) : bientôt disponible`"
-      >
-        <span class="store-icon"><AppIcon :name="store.icon" :size="props.size === 'sm' ? 20 : 24" /></span>
-        <span class="store-text"><small>Bientôt sur</small><b>{{ store.big }}</b></span>
-      </span>
-    </template>
+  <div class="stores-wrap" :class="[`size-${props.size}`, `align-${props.align}`]">
+  <div class="stores">
+    <!-- App Store : badge officiel -->
+    <component
+      :is="appStoreUrl ? 'a' : 'span'"
+      class="badge-link"
+      :class="{ soon: !appStoreUrl }"
+      v-bind="appStoreUrl
+        ? { href: appStoreUrl, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Télécharger dans l’App Store (iPhone et iPad)' }
+        : { role: 'img', 'aria-label': 'App Store (iPhone et iPad) : bientôt disponible' }"
+    >
+      <img src="/badges/app-store.webp" alt="" class="badge-img" width="172" height="52" loading="lazy" decoding="async">
+    </component>
+
+    <!-- Google Play : logo officiel sur fond noir, au format du badge Google -->
+    <component
+      :is="playStoreUrl ? 'a' : 'span'"
+      class="badge-link play"
+      :class="{ soon: !playStoreUrl }"
+      v-bind="playStoreUrl
+        ? { href: playStoreUrl, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Disponible sur Google Play (Android)' }
+        : { role: 'img', 'aria-label': 'Google Play (Android) : bientôt disponible' }"
+    >
+      <small>DISPONIBLE SUR</small>
+      <img src="/badges/google-play-white.webp" alt="" class="play-img" width="110" height="23" loading="lazy" decoding="async">
+    </component>
+  </div>
+  <p v-if="!appStoreUrl || !playStoreUrl" class="soon-note">
+    <span class="dot" /> Bientôt disponible{{ !appStoreUrl && !playStoreUrl ? '' : !appStoreUrl ? ' sur l’App Store' : ' sur Google Play' }}
+  </p>
   </div>
 </template>
 
 <style scoped>
+.stores-wrap { --badge-h: 52px; display: flex; flex-direction: column; gap: 10px; }
 .stores { display: flex; flex-wrap: wrap; gap: 12px; }
-.align-center { justify-content: center; }
-.store {
-  display: inline-flex; align-items: center; gap: 12px; min-width: 190px; min-height: 58px; padding: 8px 20px 8px 14px;
-  border-radius: 14px; background: #0a0a0e; color: #fff; border: 1px solid rgba(255, 255, 255, .16);
-  transition: transform .18s var(--ease), border-color .18s, box-shadow .18s;
-}
-a.store:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, .4); box-shadow: 0 12px 30px rgba(0, 0, 0, .35); }
-.store-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--brand-gradient); flex-shrink: 0; }
-.store-text { display: flex; flex-direction: column; line-height: 1.15; text-align: left; }
-.store-text small { font-size: .74rem; opacity: .8; }
-.store-text b { font-size: 1.15rem; font-weight: 750; letter-spacing: -.01em; }
-.soon { opacity: .72; cursor: default; }
-.soon .store-icon { background: rgba(255, 255, 255, .14); }
-.size-sm .store { min-width: 160px; min-height: 50px; padding: 6px 14px 6px 10px; gap: 10px; }
-.size-sm .store-icon { width: 30px; height: 30px; border-radius: 8px; }
-.size-sm .store-text b { font-size: 1rem; }
-.size-sm .store-text small { font-size: .7rem; }
+.size-sm { --badge-h: 44px; }
+.size-sm .stores { gap: 10px; }
+/* Téléphones : badges un peu plus petits pour tenir côte à côte. */
 @media (max-width: 420px) {
-  .size-md .store { flex: 1 1 100%; }
+  .stores-wrap { --badge-h: 46px; }
+  .stores { gap: 10px; }
 }
+.align-center { align-items: center; }
+.align-center .stores { justify-content: center; }
+.badge-link {
+  position: relative; display: inline-flex; height: var(--badge-h); border-radius: calc(var(--badge-h) * .2);
+  transition: transform .18s var(--ease), box-shadow .18s;
+}
+a.badge-link:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(0, 0, 0, .28); }
+.badge-img { height: 100%; width: auto; border-radius: inherit; }
+
+/* Badge Google Play : mêmes hauteur, couleurs et arrondis que le badge Apple. */
+.play {
+  flex-direction: column; justify-content: center; gap: 2px;
+  aspect-ratio: 172 / 52; padding: 0 calc(var(--badge-h) * .3);
+  background: #000; color: #fff;
+}
+.play small { font-size: calc(var(--badge-h) * .17); font-weight: 600; letter-spacing: .06em; line-height: 1; }
+.play-img { width: 100%; height: auto; }
+
+/* En mode sombre : fin contour gris, comme sur les badges officiels. */
+html.theme-dark .badge-link { box-shadow: 0 0 0 1px rgba(255, 255, 255, .28); }
+
+.soon { cursor: default; }
+.soon-note { display: inline-flex; align-items: center; gap: 8px; font-size: .85rem; font-weight: 600; color: var(--muted); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 4px rgba(245, 180, 0, .18); }
 </style>

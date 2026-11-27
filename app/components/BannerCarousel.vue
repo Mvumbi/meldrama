@@ -4,15 +4,15 @@ import type { Banner } from '~/utils/types'
 const props = defineProps<{ banners: Banner[] }>()
 const index = ref(0)
 const root = ref<HTMLElement | null>(null)
-const { $gsap } = useNuxtApp()
+const nuxtApp = useNuxtApp()
 let timer: ReturnType<typeof setInterval> | undefined
 let touchX = 0
 
 const current = computed(() => props.banners[index.value])
 
 function animateIn() {
-  if (!import.meta.client || !$gsap || !root.value) return
-  const gsap = $gsap as typeof import('gsap').gsap
+  if (!import.meta.client || !nuxtApp.$gsap || !root.value) return
+  const gsap = nuxtApp.$gsap as typeof import('gsap').gsap
   const slide = root.value.querySelector('.slide.active')
   if (!slide) return
   gsap.fromTo(slide.querySelector('img'), { scale: 1.12 }, { scale: 1, duration: 6.5, ease: 'none' })

@@ -16,7 +16,7 @@ const api = useApi()
 const auth = useAuth()
 const library = useLibrary()
 const toast = useToast()
-const { $gsap } = useNuxtApp()
+const nuxtApp = useNuxtApp()
 
 const slug = String(route.params.slug || '').slice(0, 170)
 const detail = ref<SeriesDetail | null>(null)
@@ -337,7 +337,7 @@ const SWAP_DURATION = 0.45
 let ghost: HTMLElement | null = null
 
 function removeGhost() {
-  const gsap = $gsap as typeof import('gsap').gsap | undefined
+  const gsap = nuxtApp.$gsap as typeof import('gsap').gsap | undefined
   if (ghost) {
     gsap?.killTweensOf(ghost)
     ghost.remove()
@@ -393,7 +393,7 @@ function goTo(target: number, direction: 1 | -1 = 1) {
   const eps = detail.value?.episodes
   if (!eps || target < 0 || target >= eps.length || target === index.value) return
   state.showEpisodes = false
-  const gsap = $gsap as typeof import('gsap').gsap | undefined
+  const gsap = nuxtApp.$gsap as typeof import('gsap').gsap | undefined
   const el = stage.value
   const animate = !!gsap && !!el && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 

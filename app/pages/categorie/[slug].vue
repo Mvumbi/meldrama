@@ -20,9 +20,32 @@ if (categories.value.length && !category.value) {
   throw createError({ statusCode: 404, statusMessage: 'Catégorie introuvable' })
 }
 
+const config = useRuntimeConfig()
+const site = config.public.siteUrl.replace(/\/+$/, '')
 useSeoMeta({
-  title: () => category.value?.name || 'Catégorie',
-  description: () => `Les séries ${category.value?.name || ''} à regarder sur MelDrama.`,
+  title: () => category.value ? `Séries ${category.value.name}` : 'Catégorie',
+  description: () => `Toutes les séries ${category.value?.name || ''} de MelDrama : des épisodes courts à regarder en plein écran vertical. Les 2 premiers épisodes sont gratuits.`,
+  ogTitle: () => category.value ? `Séries ${category.value.name} — MelDrama` : 'MelDrama',
+})
+// Données structurées : liste des séries de la catégorie.
+useHead({
+  script: [{
+    key: 'ld-category',
+    type: 'application/ld+json',
+    innerHTML: computed(() => JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: category.value ? `Séries ${category.value.name}` : 'Catégorie',
+      url: `${site}/categorie/${slug.value}`,
+      inLanguage: 'fr',
+      mainEntity: {
+        '@type': 'ItemList',
+        itemListElement: (data.value?.results || []).map((s, i) => ({
+          '@type': 'ListItem', position: i + 1, url: `${site}/serie/${s.slug}`, name: s.title,
+        })),
+      },
+    })),
+  }],
 })
 </script>
 

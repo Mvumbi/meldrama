@@ -52,7 +52,9 @@ const playTarget = computed(() => {
 const pageUrl = computed(() => `${config.public.siteUrl.replace(/\/$/, '')}/serie/${slug.value}`)
 useSeoMeta({
   title: () => detail.value?.title || 'Série',
-  description: () => (detail.value?.synopsis || '').slice(0, 160),
+  description: () => detail.value
+    ? `${detail.value.title} : ${detail.value.episodes.length} épisodes à regarder en vertical sur MelDrama. ${detail.value.synopsis || ''}`.slice(0, 160)
+    : 'Série MelDrama',
   ogTitle: () => detail.value ? `${detail.value.title} — MelDrama` : 'MelDrama',
   ogDescription: () => (detail.value?.synopsis || 'Les premiers épisodes sont gratuits sur MelDrama.').slice(0, 200),
   ogImage: () => detail.value?.cover_horizontal || detail.value?.cover_vertical || undefined,
@@ -60,7 +62,48 @@ useSeoMeta({
   ogType: 'video.tv_show',
   twitterCard: 'summary_large_image',
 })
-useHead({ link: [{ rel: 'canonical', href: pageUrl }] })
+// Données structurées : série TV + fil d'Ariane (affichés dans les résultats Google).
+const site = config.public.siteUrl.replace(/\/+$/, '')
+useHead({
+  script: [{
+    key: 'ld-series',
+    type: 'application/ld+json',
+    innerHTML: computed(() => {
+      const d = detail.value
+      if (!d) return '{}'
+      const firstCategory = d.categories[0]
+      return JSON.stringify({
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'TVSeries',
+            '@id': `${pageUrl.value}#serie`,
+            name: d.title,
+            url: pageUrl.value,
+            description: (d.synopsis || '').slice(0, 300),
+            image: d.cover_vertical || d.cover_horizontal || `${site}/og-image.jpg`,
+            genre: d.categories.map((c) => c.name),
+            numberOfEpisodes: d.episodes.length,
+            inLanguage: 'fr',
+            isAccessibleForFree: false,
+            publisher: { '@type': 'Organization', name: 'MelDrama', url: `${site}/` },
+            ...(d.view_count ? { interactionStatistic: { '@type': 'InteractionCounter', interactionType: 'https://schema.org/WatchAction', userInteractionCount: d.view_count } } : {}),
+          },
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Accueil', item: `${site}/` },
+              ...(firstCategory
+                ? [{ '@type': 'ListItem', position: 2, name: firstCategory.name, item: `${site}/categorie/${firstCategory.slug}` }]
+                : []),
+              { '@type': 'ListItem', position: firstCategory ? 3 : 2, name: d.title, item: pageUrl.value },
+            ],
+          },
+        ],
+      })
+    }),
+  }],
+})
 </script>
 
 <template>

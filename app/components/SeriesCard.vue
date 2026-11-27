@@ -15,7 +15,7 @@ const genre = computed(() => props.series.categories[0])
       <img
         v-if="series.cover_vertical"
         :src="series.cover_vertical"
-        alt=""
+        :alt="`Affiche de la série ${series.title}`"
         :loading="eager ? 'eager' : 'lazy'"
         decoding="async"
         width="300"

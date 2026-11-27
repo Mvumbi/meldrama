@@ -3,13 +3,13 @@
 const props = defineProps<{ open: boolean; title: string; episodes: number }>()
 const emit = defineEmits<{ discover: []; replay: []; close: [] }>()
 const root = ref<HTMLElement | null>(null)
-const { $gsap } = useNuxtApp()
+const nuxtApp = useNuxtApp()
 const COLORS = ['#e0262b', '#ff8a00', '#f5b400', '#ffffff', '#ff5a1f']
 
 watch(() => props.open, async (open) => {
-  if (!open || !import.meta.client || !$gsap) return
+  if (!open || !import.meta.client || !nuxtApp.$gsap) return
   await nextTick()
-  const gsap = $gsap as typeof import('gsap').gsap
+  const gsap = nuxtApp.$gsap as typeof import('gsap').gsap
   const el = root.value
   if (!el) return
   const tl = gsap.timeline()
