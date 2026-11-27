@@ -1,0 +1,69 @@
+<script setup lang="ts">
+const auth = useAuth()
+const route = useRoute()
+const redirect = computed(() => safeRedirect(route.query.redirect))
+const email = ref('')
+const password = ref('')
+const error = ref('')
+const busy = ref(false)
+const lockedUntil = ref(0)
+const now = ref(Date.now())
+let tick: ReturnType<typeof setInterval> | undefined
+
+const lockedSeconds = computed(() => Math.max(0, Math.ceil((lockedUntil.value - now.value) / 1000)))
+
+async function submit() {
+  if (busy.value || lockedSeconds.value) return
+  error.value = ''
+  if (!email.value.trim() || !password.value) {
+    error.value = 'Renseigne ton email et ton mot de passe.'
+    return
+  }
+  busy.value = true
+  try {
+    await auth.login(email.value, password.value)
+    password.value = ''
+    await navigateTo(redirect.value, { replace: true })
+  } catch (e) {
+    const err = e as ApiError
+    error.value = err.message
+    if (err.status === 429 && err.retryAfter) {
+      lockedUntil.value = Date.now() + err.retryAfter * 1000
+      clearInterval(tick)
+      tick = setInterval(() => { now.value = Date.now(); if (!lockedSeconds.value) clearInterval(tick) }, 1000)
+    }
+  } finally {
+    busy.value = false
+  }
+}
+onMounted(() => { if (auth.isLoggedIn.value) navigateTo(redirect.value, { replace: true }) })
+onBeforeUnmount(() => clearInterval(tick))
+useSeoMeta({ title: 'Connexion', robots: 'noindex' })
+</script>
+
+<template>
+  <AuthCard title="Bon retour !" subtitle="Connecte-toi pour continuer à regarder.">
+    <form class="stack" novalidate @submit.prevent="submit">
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" v-model="email" class="input" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
+      </div>
+      <div class="field">
+        <label for="password">Mot de passe</label>
+        <PasswordInput id="password" v-model="password" autocomplete="current-password" />
+      </div>
+      <NuxtLink to="/mot-de-passe-oublie" class="forgot">Mot de passe oublié ?</NuxtLink>
+      <p v-if="error" class="alert alert-error" role="alert">
+        {{ error }}<template v-if="lockedSeconds"> ({{ Math.ceil(lockedSeconds / 60) }} min)</template>
+      </p>
+      <button class="btn btn-primary btn-block" :disabled="busy || lockedSeconds > 0">{{ busy ? 'Connexion…' : 'Se connecter' }}</button>
+    </form>
+    <p class="muted switch">Pas encore de compte ? <NuxtLink :to="{ path: '/inscription', query: route.query.redirect ? { redirect: redirect } : {} }">Créer un compte</NuxtLink></p>
+  </AuthCard>
+</template>
+
+<style scoped>
+.forgot { align-self: flex-end; font-size: .85rem; font-weight: 600; color: var(--muted); }
+.switch { text-align: center; font-size: .92rem; }
+.switch a { color: var(--primary); font-weight: 700; }
+</style>

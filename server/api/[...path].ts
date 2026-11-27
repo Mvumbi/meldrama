@@ -1,0 +1,44 @@
+/**
+ * Passerelle vers l'API Django, limitée à une liste blanche de routes et de méthodes.
+ * Tout le reste (webhook de paiement, admin, rafraîchissement de jeton…) est inaccessible ici.
+ */
+import { relay } from '../utils/django'
+
+const UUID = '[0-9a-fA-F-]{36}'
+const SLUG = '[-a-zA-Z0-9_]{1,170}'
+
+const RULES: Array<{ method: 'GET' | 'POST' | 'PATCH'; pattern: RegExp }> = [
+  { method: 'GET', pattern: /^catalog\/(home|recommendations|categories|banners|series)\/$/ },
+  { method: 'GET', pattern: new RegExp(`^catalog/series/${SLUG}/$`) },
+  { method: 'GET', pattern: /^catalog\/episodes\/\d{1,9}\/play\/$/ },
+  { method: 'POST', pattern: /^catalog\/episodes\/\d{1,9}\/view\/$/ },
+  { method: 'GET', pattern: /^subscriptions\/(plans|me)\/$/ },
+  { method: 'GET', pattern: /^payments\/countries\/$/ },
+  { method: 'GET', pattern: new RegExp(`^payments/${UUID}/$`) },
+  { method: 'POST', pattern: /^payments\/checkout\/$/ },
+  { method: 'GET', pattern: /^auth\/me\/$/ },
+  { method: 'PATCH', pattern: /^auth\/me\/$/ },
+  { method: 'POST', pattern: /^auth\/password\/reset\/(verify\/|confirm\/)?$/ },
+]
+
+const ALLOWED_QUERY = new Set(['page', 'page_size', 'search', 'category', 'watched', 'liked'])
+
+export default defineEventHandler(async (event) => {
+  const method = event.method.toUpperCase()
+  let path = getRouterParam(event, 'path') || ''
+  if (!path.endsWith('/')) path += '/'
+  if (path.includes('..') || path.includes('//')) throw createError({ statusCode: 404 })
+
+  const rule = RULES.find((r) => r.method === method && r.pattern.test(path))
+  if (!rule) throw createError({ statusCode: 404, statusMessage: 'Introuvable' })
+
+  assertSafeMutation(event)
+
+  const query: Record<string, string> = {}
+  for (const [key, value] of Object.entries(getQuery(event))) {
+    if (ALLOWED_QUERY.has(key) && typeof value === 'string') query[key] = value.slice(0, 1000)
+  }
+  const body = method === 'GET' ? undefined : await readBody(event)
+  const result = await callDjango(event, `/api/${path}`, { method: rule.method, body, query })
+  return relay(event, result)
+})

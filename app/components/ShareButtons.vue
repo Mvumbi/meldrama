@@ -1,0 +1,72 @@
+<script setup lang="ts">
+import type { SeriesSummary } from '~/utils/types'
+
+// Partage d'un lien vers la série (jamais la vidéo elle-même).
+const props = defineProps<{ series: SeriesSummary }>()
+const config = useRuntimeConfig()
+const toast = useToast()
+
+const url = computed(() => `${config.public.siteUrl.replace(/\/$/, '')}/serie/${props.series.slug}`)
+const text = computed(() => `Regarde « ${props.series.title} » sur MelDrama : les premiers épisodes sont gratuits !`)
+
+const targets = computed(() => {
+  const u = encodeURIComponent(url.value)
+  const t = encodeURIComponent(text.value)
+  return [
+    { key: 'whatsapp', label: 'WhatsApp', icon: 'chat', color: '#25D366', href: `https://wa.me/?text=${t}%20${u}` },
+    { key: 'facebook', label: 'Facebook', icon: 'share', color: '#1877F2', href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
+    { key: 'x', label: 'X', icon: 'send', color: '#111111', href: `https://x.com/intent/post?text=${t}&url=${u}` },
+    { key: 'telegram', label: 'Telegram', icon: 'send', color: '#229ED9', href: `https://t.me/share/url?url=${u}&text=${t}` },
+    { key: 'mail', label: 'E-mail', icon: 'mail', color: '#6B7280', href: `mailto:?subject=${encodeURIComponent(props.series.title)}&body=${t}%0A${u}` },
+  ]
+})
+
+const canNativeShare = ref(false)
+onMounted(() => { canNativeShare.value = typeof navigator !== 'undefined' && 'share' in navigator })
+
+async function copy() {
+  try {
+    await navigator.clipboard.writeText(url.value)
+    toast.show('Lien copié. Colle-le où tu veux (TikTok, Instagram…).', 'success')
+  } catch {
+    toast.show('Impossible de copier le lien.', 'error')
+  }
+}
+async function nativeShare() {
+  try { await navigator.share({ title: props.series.title, text: text.value, url: url.value }) } catch { /* annulé */ }
+}
+</script>
+
+<template>
+  <div class="share">
+    <a
+      v-for="t in targets"
+      :key="t.key"
+      :href="t.href"
+      target="_blank"
+      rel="noopener noreferrer nofollow"
+      class="target"
+      :aria-label="`Partager sur ${t.label}`"
+    >
+      <span class="circle" :style="{ background: t.color }"><AppIcon :name="t.icon" :size="20" /></span>
+      <span class="label">{{ t.label }}</span>
+    </a>
+    <button type="button" class="target" @click="copy">
+      <span class="circle neutral"><AppIcon name="link" :size="20" /></span>
+      <span class="label">Copier</span>
+    </button>
+    <button v-if="canNativeShare" type="button" class="target" @click="nativeShare">
+      <span class="circle neutral"><AppIcon name="share" :size="20" /></span>
+      <span class="label">Plus</span>
+    </button>
+  </div>
+</template>
+
+<style scoped>
+.share { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+.target { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; cursor: pointer; padding: 0; flex-shrink: 0; }
+.circle { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: #fff; transition: transform .18s var(--ease); }
+.circle.neutral { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+.target:hover .circle { transform: translateY(-2px); }
+.label { font-size: .75rem; font-weight: 600; color: var(--muted); }
+</style>

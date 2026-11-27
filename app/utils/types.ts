@@ -1,0 +1,80 @@
+// Formes des données renvoyées par l'API Django (mêmes champs que l'application mobile).
+
+export interface Category { id: number; name: string; slug: string }
+
+export interface SeriesSummary {
+  id: number
+  title: string
+  slug: string
+  cover_vertical: string | null
+  cover_horizontal: string | null
+  categories: Category[]
+  episodes_count: number
+  is_new: boolean
+  view_count?: number
+}
+
+export interface Episode {
+  id: number
+  number: number
+  title: string
+  duration_seconds: number
+  thumbnail: string | null
+  is_free: boolean
+  is_locked: boolean
+  view_count?: number
+}
+
+export interface SeriesDetail extends SeriesSummary {
+  synopsis: string
+  episodes: Episode[]
+  related: SeriesSummary[]
+}
+
+export interface Banner { id: number; title: string; subtitle: string; image: string | null; series_slug: string | null }
+
+export interface HomeSection { key: string; title: string; category_slug: string | null; series: SeriesSummary[] }
+
+export interface HomeData { banners: Banner[]; categories: Category[]; sections: HomeSection[] }
+
+export interface Page<T> { count: number; next: string | null; previous: string | null; results: T[] }
+
+export interface SubscriptionStatus { is_active: boolean; plan: string | null; end_at: string | null }
+
+export interface User {
+  id: number
+  email: string
+  full_name: string
+  phone: string
+  date_joined: string
+  subscription: SubscriptionStatus
+}
+
+export interface Plan { code: string; name: string; price: number; currency: string; duration_days: number }
+
+export interface Playback { episode_id: number; series_slug: string; number: number; duration_seconds: number; hls_url: string; view_token?: string }
+
+export interface PaymentOperator { code: string; name: string; logo: string | null; color: string; prefixes: string[] }
+
+export interface PaymentCountry {
+  code: string
+  name: string
+  flag: string
+  dial_code: string
+  currency: string
+  phone_digits: number
+  mobile_money: boolean
+  card: boolean
+  operators: PaymentOperator[]
+}
+
+export interface PaymentResult {
+  id: string
+  status: 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled' | 'expired' | 'refunded'
+  method: 'mobile_money' | 'card'
+  amount: number
+  currency: string
+  plan: string
+  redirect_url: string | null
+  subscription: SubscriptionStatus | null
+}

@@ -1,0 +1,79 @@
+<script setup lang="ts">
+import type { SeriesSummary } from '~/utils/types'
+
+// Carte d'affiche : hauteur identique partout (affiche 2:3 + titre sur 2 lignes + genre).
+const props = withDefaults(defineProps<{ series: SeriesSummary; eager?: boolean; progress?: number; showGenre?: boolean }>(), { showGenre: true })
+const library = useLibrary()
+const mounted = useMounted()
+const completed = computed(() => mounted.value && library.isCompleted(props.series.slug))
+const genre = computed(() => props.series.categories[0])
+</script>
+
+<template>
+  <NuxtLink :to="`/serie/${series.slug}`" class="card-link" :aria-label="series.title">
+    <div class="poster">
+      <img
+        v-if="series.cover_vertical"
+        :src="series.cover_vertical"
+        alt=""
+        :loading="eager ? 'eager' : 'lazy'"
+        decoding="async"
+        width="300"
+        height="450"
+      >
+      <div v-else class="poster-fallback">{{ series.title.slice(0, 1) }}</div>
+      <div class="poster-shade" />
+      <span v-if="series.is_new" class="badge badge-new corner">Nouveau</span>
+      <span v-if="completed" class="badge badge-gold corner right" title="Série terminée"><AppIcon name="trophy" :size="12" /></span>
+      <span class="episodes"><span class="dot-play"><AppIcon name="play" :size="9" /></span>{{ series.episodes_count }} épisodes</span>
+      <span v-if="series.view_count" class="views"><AppIcon name="eye" :size="13" />{{ formatViews(series.view_count) }}</span>
+      <div v-if="progress" class="progress"><i :style="{ width: `${Math.min(100, Math.max(4, progress))}%` }" /></div>
+      <span class="play"><AppIcon name="play" :size="22" /></span>
+    </div>
+    <p class="title">{{ series.title }}</p>
+    <span v-if="showGenre && genre" class="genre">{{ genre.name }}</span>
+  </NuxtLink>
+</template>
+
+<style scoped>
+.card-link { display: block; min-width: 0; }
+.poster {
+  position: relative; aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden;
+  background: var(--surface-2); isolation: isolate; box-shadow: 0 6px 20px rgba(0, 0, 0, .18);
+}
+.poster img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease); }
+.poster-fallback { width: 100%; height: 100%; display: grid; place-items: center; font-size: 2.4rem; font-weight: 900; background: var(--brand-gradient); color: #fff; }
+.poster-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0, 0, 0, .72), transparent 38%); }
+.corner { position: absolute; top: 8px; left: 8px; }
+.corner.right { left: auto; right: 8px; }
+.episodes {
+  position: absolute; left: 10px; bottom: 9px; display: inline-flex; align-items: center; gap: 6px;
+  color: #fff; font-size: .84rem; font-weight: 600; text-shadow: 0 1px 6px rgba(0, 0, 0, .6);
+}
+.views {
+  position: absolute; right: 10px; bottom: 9px; display: inline-flex; align-items: center; gap: 4px;
+  color: #fff; font-size: .8rem; font-weight: 600; text-shadow: 0 1px 6px rgba(0, 0, 0, .6);
+}
+.dot-play { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .92); color: #111; }
+.progress { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, .25); }
+.progress i { display: block; height: 100%; background: var(--brand-gradient); }
+.play {
+  position: absolute; inset: 0; margin: auto; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--brand-gradient); color: #fff; opacity: 0; transform: scale(.7); transition: all .3s var(--ease);
+  box-shadow: 0 10px 30px rgba(224, 38, 43, .5);
+}
+.title {
+  margin-top: 12px; font-weight: 650; font-size: 1.02rem; line-height: 1.3;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  min-height: calc(1.3em * 2);
+}
+.genre {
+  display: inline-block; margin-top: 8px; padding: 3px 11px; border-radius: 999px; font-size: .8rem; font-weight: 600;
+  color: var(--muted); background: var(--surface-2); border: 1px solid var(--border);
+}
+@media (hover: hover) {
+  .card-link:hover .poster img { transform: scale(1.07); }
+  .card-link:hover .play { opacity: 1; transform: scale(1); }
+  .card-link:hover .title { color: var(--primary); }
+}
+</style>

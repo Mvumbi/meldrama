@@ -1,0 +1,35 @@
+# Dépendances et fichiers générés
+node_modules
+.nuxt
+.output
+.data
+.nitro
+.cache
+dist
+
+# Secrets : ne JAMAIS envoyer sur GitHub
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Hébergeurs
+.vercel
+.netlify
+
+# Journaux
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Éditeurs et systèmes
+.idea
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+desktop.ini

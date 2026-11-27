@@ -1,0 +1,25 @@
+# systemd — démarre le site Nuxt au boot et le relance en cas d'arrêt.
+# sudo cp deploy/meldrama-web.service /etc/systemd/system/ && sudo systemctl enable --now meldrama-web
+
+[Unit]
+Description=MelDrama Web (Nuxt)
+After=network.target
+
+[Service]
+Type=simple
+User=meldrama
+WorkingDirectory=/srv/meldrama-web
+EnvironmentFile=/srv/meldrama-web/.env
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOST=127.0.0.1
+ExecStart=/usr/bin/node .output/server/index.mjs
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/srv/meldrama-web
+
+[Install]
+WantedBy=multi-user.target

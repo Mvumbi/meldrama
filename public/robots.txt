@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /profil
+Disallow: /ma-liste
+Disallow: /regarder/
+Disallow: /paiement/
+Disallow: /connexion
+Disallow: /inscription
+Disallow: /mot-de-passe-oublie
