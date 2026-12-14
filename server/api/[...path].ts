@@ -21,7 +21,13 @@ const RULES: Array<{ method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; pattern: RegEx
   { method: 'POST', pattern: /^auth\/password\/reset\/(verify\/|confirm\/)?$/ },
   // Tableau de bord d'administration (chaque route vérifie aussi les permissions côté Django)
   { method: 'GET', pattern: /^admin\/(me|permissions|overview|audience|series|transactions|users|roles|staff|audit)\/$/ },
-  { method: 'PATCH', pattern: /^admin\/series\/\d{1,9}\/$/ },
+  { method: 'GET', pattern: /^admin\/(categories|video\/config)\/$/ },
+  { method: 'GET', pattern: /^admin\/(series|episodes)\/\d{1,9}\/$/ },
+  { method: 'PATCH', pattern: /^admin\/(series|episodes)\/\d{1,9}\/$/ },
+  { method: 'DELETE', pattern: /^admin\/episodes\/\d{1,9}\/$/ },
+  { method: 'POST', pattern: /^admin\/series\/\d{1,9}\/episodes\/$/ },
+  // Vidéos Bunny : autorisation d'envoi (signée par Django), annulation, suivi de l'encodage
+  { method: 'POST', pattern: /^admin\/episodes\/\d{1,9}\/(upload|upload-failed|refresh)\/$/ },
   { method: 'GET', pattern: /^admin\/users\/\d{1,9}\/$/ },
   { method: 'PATCH', pattern: /^admin\/users\/\d{1,9}\/$/ },
   { method: 'POST', pattern: /^admin\/(roles|staff)\/$/ },

@@ -158,7 +158,7 @@ html.theme-dark .admin { --chart-1: #ff4d52; }
 .adm-card-head a:hover { color: var(--text); }
 .adm-section { margin-top: 16px; }
 .adm-empty { padding: 26px 10px; text-align: center; color: var(--muted); font-size: .95rem; }
-.adm-table-wrap { overflow-x: auto; margin: 0 -18px; padding: 0 18px; }
+.adm-table-wrap { position: relative; overflow-x: auto; margin: 0 -18px; padding: 0 18px; }
 .adm-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .adm-table th {
   text-align: left; font-size: .76rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase;

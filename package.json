@@ -18,6 +18,7 @@
     "hls.js": "^1.6.0",
     "nuxt": "^4.7.0",
     "nuxt-security": "^2.7.0",
+    "tus-js-client": "^4.3.1",
     "vue": "^3.5.0",
     "vue-router": "^4.5.0"
   },

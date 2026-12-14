@@ -10,11 +10,14 @@ const ACTIONS: Record<string, string> = {
   'staff.add': 'Membre ajouté', 'staff.update': 'Membre modifié', 'staff.remove': 'Membre retiré',
   'user.activate': 'Compte réactivé', 'user.deactivate': 'Compte désactivé',
   'series.publish': 'Série publiée', 'series.unpublish': 'Série dépubliée',
+  'series.create': 'Série créée', 'series.update': 'Série modifiée', 'series.delete': 'Série supprimée',
+  'episode.create': 'Épisode ajouté', 'episode.update': 'Épisode modifié', 'episode.delete': 'Épisode supprimé',
+  'episode.publish': 'Épisode publié', 'episode.unpublish': 'Épisode masqué', 'episode.video_upload': 'Vidéo envoyée',
   'report.pdf': 'Rapport PDF exporté', 'report.csv': 'Export CSV',
 }
 const FILTERS = [
   { value: '', label: 'Toutes les actions' }, { value: 'staff', label: 'Équipe' }, { value: 'role', label: 'Rôles' },
-  { value: 'user', label: 'Utilisateurs' }, { value: 'series', label: 'Séries' }, { value: 'report', label: 'Exports' },
+  { value: 'user', label: 'Utilisateurs' }, { value: 'series', label: 'Séries' }, { value: 'episode', label: 'Épisodes' }, { value: 'report', label: 'Exports' },
 ]
 
 const api = useApi()
