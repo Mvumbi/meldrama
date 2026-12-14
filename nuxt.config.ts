@@ -104,6 +104,13 @@ export default defineNuxtConfig({
     '/api/auth/**': {
       security: { rateLimiter: { tokensPerInterval: 20, interval: 60_000 } },
     },
+    // Création / modification d'une série avec ses affiches (images réduites dans le navigateur avant l'envoi).
+    '/api/admin/series-save': {
+      security: {
+        rateLimiter: { tokensPerInterval: 30, interval: 60_000 },
+        requestSizeLimiter: { maxRequestSizeInBytes: 4_000_000, maxUploadFileRequestInBytes: 4_000_000, throwError: true },
+      },
+    },
     // Vérification de la session (à chaque ouverture de page) : limite générale, pas la limite stricte.
     '/api/auth/session': {
       security: { rateLimiter: { tokensPerInterval: 240, interval: 60_000 } },

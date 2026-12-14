@@ -30,7 +30,8 @@ const refreshing = new Map<string, Promise<{ access: string; refresh: string } |
 async function rawCall<T>(event: H3Event, path: string, options: CallOptions, access: string): Promise<DjangoResult<T>> {
   const config = useRuntimeConfig(event)
   const headers: Record<string, string> = { Accept: options.raw ? '*/*' : 'application/json' }
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json'
+  // FormData (envoi d'images) : le Content-Type multipart et sa limite sont ajoutés automatiquement.
+  if (options.body !== undefined && !(options.body instanceof FormData)) headers['Content-Type'] = 'application/json'
   if (access) headers.Authorization = `Bearer ${access}`
   const ip = clientIp(event)
   if (config.proxySecret && ip) {

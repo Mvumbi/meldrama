@@ -27,7 +27,6 @@ const singleInput = ref<HTMLInputElement | null>(null)
 const target = ref<AdminEpisode | null>(null)
 const toDelete = ref<AdminEpisode | null>(null)
 const editOpen = ref(false)
-const form = reactive({ title: '', synopsis: '' })
 
 const canManage = computed(() => admin.can('series.manage'))
 const episodes = computed(() => series.value?.episodes ?? [])
@@ -252,25 +251,13 @@ async function togglePublish() {
 }
 
 function openEdit() {
-  if (!series.value) return
-  form.title = series.value.title
-  form.synopsis = series.value.synopsis
   editOpen.value = true
 }
 
-async function saveSeries() {
-  busy.value = 'edit'
-  try {
-    series.value = await api<SeriesDetail>(`admin/series/${seriesId}`, {
-      method: 'PATCH', body: { title: form.title.trim(), synopsis: form.synopsis.trim() },
-    })
-    editOpen.value = false
-    toast.show('Série mise à jour.')
-  } catch (e) {
-    toast.show((e as Error).message, 'error')
-  } finally {
-    busy.value = ''
-  }
+function onSeriesSaved(saved: Record<string, unknown>) {
+  series.value = saved as unknown as SeriesDetail
+  editOpen.value = false
+  toast.show('Série mise à jour.')
 }
 
 // ---------------------------------------------------------------- affichage
@@ -349,7 +336,7 @@ const JOB_LABEL: Record<string, string> = {
         v-if="canManage && config?.configured" class="adm-card adm-section drop" :class="{ dragging }"
         @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false" @drop.prevent="onDrop"
       >
-        <AppIcon name="film" :size="30" />
+        <AppIcon name="film" :size="26" />
         <div class="drop-text">
           <b>Glissez vos vidéos CapCut ici</b>
           <span class="muted">
@@ -496,32 +483,19 @@ const JOB_LABEL: Record<string, string> = {
       </div>
     </AppModal>
 
-    <AppModal :open="editOpen" title="Modifier la série" @close="editOpen = false">
-      <form class="edit-form" @submit.prevent="saveSeries">
-        <label class="adm-field">
-          <span>Titre</span>
-          <input v-model="form.title" class="adm-input" maxlength="150" required>
-        </label>
-        <label class="adm-field">
-          <span>Résumé</span>
-          <textarea v-model="form.synopsis" class="adm-input area" rows="5" maxlength="5000" />
-        </label>
-        <div class="modal-actions">
-          <button type="button" class="btn btn-ghost btn-sm" @click="editOpen = false">Annuler</button>
-          <button type="submit" class="btn btn-primary btn-sm" :disabled="busy === 'edit' || !form.title.trim()">Enregistrer</button>
-        </div>
-      </form>
+    <AppModal :open="editOpen" title="Modifier la série" wide @close="editOpen = false">
+      <AdminSeriesForm v-if="editOpen && series" :series="series" @saved="onSeriesSaved" @cancel="editOpen = false" />
     </AppModal>
   </div>
 </template>
 
 <style scoped>
-.back { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .9rem; margin-bottom: 14px; }
+.back { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .86rem; margin-bottom: 12px; }
 .back:hover { color: var(--text); }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
-.poster { width: 64px; height: 92px; border-radius: 10px; object-fit: cover; background: var(--surface-2); flex-shrink: 0; }
+.poster { width: 54px; height: 78px; border-radius: 10px; object-fit: cover; background: var(--surface-2); flex-shrink: 0; }
 .who { flex: 1 1 220px; min-width: 0; }
-.who h1 { font-size: 1.3rem; line-height: 1.25; }
+.who h1 { font-size: 1.15rem; line-height: 1.25; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .warn { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, #b26a00 12%, transparent); color: #9a5c00; font-size: .9rem; }
@@ -533,33 +507,31 @@ const JOB_LABEL: Record<string, string> = {
 .drop-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .small { font-size: .82rem; }
 .jobs { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 12px; }
-.job { padding: 12px; border: 1px solid var(--border); border-radius: 12px; }
+.job { padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; }
 .job-top, .job-bottom { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; min-width: 0; }
 .job-top .clip { flex: 1 1 120px; min-width: 0; font-size: .85rem; }
 .job-state { font-size: .85rem; font-weight: 600; }
 .job.error .job-state { color: #b42323; }
 .job.done .job-state { color: #1b7f47; }
-.bar { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin: 8px 0; }
+.bar { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin: 8px 0; }
 .bar span { display: block; height: 100%; border-radius: inherit; background: var(--primary); transition: width .3s; }
 .job.done .bar span { background: #1e8e4f; }
 .job.error .bar span, .job.paused .bar span { background: #b26a00; }
 .job-actions { margin-left: auto; display: flex; gap: 12px; }
 .link { background: none; border: 0; padding: 0; color: var(--primary); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; }
 .link.danger { color: #b42323; }
-.mini { min-height: 36px; padding: 0 10px; font-size: .9rem; }
-.num-input { width: 74px; }
+.mini { min-height: 32px; padding: 0 8px; font-size: .86rem; }
+.num-input { width: 62px; }
 .title-input { width: 100%; min-width: 140px; }
-.thumb { width: 34px; height: 52px; border-radius: 6px; object-fit: cover; background: var(--surface-2); flex-shrink: 0; }
+.thumb { width: 28px; height: 42px; border-radius: 6px; object-fit: cover; background: var(--surface-2); flex-shrink: 0; }
 .row-actions { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
-.btn-xs { min-height: 34px; padding: 0 12px; font-size: .85rem; }
-.icon-btn { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+.btn.btn-xs { min-height: 30px; padding: 0 11px; font-size: .82rem; }
+.icon-btn { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
 .icon-btn:hover:not([disabled]) { background: var(--surface-2); }
 .icon-btn.danger { color: #b42323; }
 .icon-btn[disabled] { opacity: .5; cursor: not-allowed; }
 .hint { margin-top: 14px; font-size: .84rem; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
-.edit-form { display: flex; flex-direction: column; gap: 14px; }
-.area { padding: 10px 14px; min-height: 120px; resize: vertical; line-height: 1.5; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 html.theme-dark .warn { color: #f2b24c; }
 </style>

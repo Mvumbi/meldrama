@@ -77,6 +77,9 @@ const published = computed(() => rows.value.filter((r) => r.is_published).length
         <option value="recent">Plus récentes</option>
         <option value="title">Titre (A → Z)</option>
       </select>
+      <NuxtLink v-if="canManage" to="/admin/series/nouvelle" class="btn btn-primary btn-sm new-btn">
+        <AppIcon name="plus" :size="15" /> Nouvelle série
+      </NuxtLink>
     </div>
 
     <StateMessage v-if="error" icon="info" :title="error" action="Réessayer" @action="load" />
@@ -138,8 +141,7 @@ const published = computed(() => rows.value.filter((r) => r.is_published).length
       </div>
       <p v-else-if="!loading" class="adm-empty">Aucune série ne correspond.</p>
       <p class="hint muted">
-        Cliquez sur une série pour gérer ses épisodes et envoyer les vidéos. La création d'une nouvelle série
-        (affiches) se fait pour l'instant dans l'administration Django.
+        Cliquez sur une série pour modifier ses informations, gérer ses épisodes et envoyer les vidéos.
       </p>
     </div>
   </div>
@@ -149,6 +151,7 @@ const published = computed(() => rows.value.filter((r) => r.is_published).length
 .title-link { font-weight: 650; }
 .title-link:hover { color: var(--primary); }
 .hint { margin-top: 14px; font-size: .84rem; }
-.btn-xs { min-height: 34px; padding: 0 12px; font-size: .85rem; white-space: nowrap; }
+.new-btn { margin-left: auto; }
+.btn.btn-xs { min-height: 30px; padding: 0 11px; font-size: .82rem; white-space: nowrap; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

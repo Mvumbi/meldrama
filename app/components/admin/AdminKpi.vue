@@ -36,11 +36,11 @@ const tone = computed(() => {
 </template>
 
 <style scoped>
-.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .kpi-label { color: var(--muted); font-size: .88rem; font-weight: 650; }
-.kpi-icon { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: var(--primary); background: color-mix(in srgb, var(--primary) 11%, transparent); flex-shrink: 0; }
-.kpi-value { font-size: clamp(1.35rem, 1vw + 1rem, 1.75rem); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.kpi-icon { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: var(--primary); background: color-mix(in srgb, var(--primary) 11%, transparent); flex-shrink: 0; }
+.kpi-value { font-size: clamp(1.25rem, .8vw + .95rem, 1.55rem); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .kpi-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 20px; }
 .chg { display: inline-flex; align-items: center; gap: 2px; font-size: .8rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
 .chg.up { color: #1b7f47; background: color-mix(in srgb, #1e8e4f 13%, transparent); }
