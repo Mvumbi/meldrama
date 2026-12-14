@@ -164,7 +164,10 @@ async function pay(method: 'mobile_money' | 'card') {
 
 <template>
   <AppModal :open="open" :title="step === 'country' ? 'Dans quel pays es-tu ?' : 'Paiement'" :closable="step !== 'redirect'" @close="emit('close')">
-    <p v-if="plan && step !== 'country'" class="muted plan-line">{{ plan.name }} · <b>{{ formatPrice(plan.price, plan.currency) }}</b></p>
+    <p v-if="plan && step !== 'country'" class="muted plan-line">
+      {{ plan.name }} · <b>{{ planPrice(plan) }}</b>
+      <template v-if="plan.price_usd"> · débité <b>{{ formatPrice(plan.price, plan.currency) }}</b> (XAF · XOF)</template>
+    </p>
 
     <div v-if="step === 'loading'" class="center pad"><span class="spinner" /></div>
 
@@ -249,7 +252,7 @@ async function pay(method: 'mobile_money' | 'card') {
       <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
       <button class="btn btn-primary btn-block" :disabled="busy">
         <span v-if="busy" class="spinner small" /> <AppIcon v-else name="lock" :size="18" />
-        Payer {{ plan ? formatPrice(plan.price, plan.currency) : '' }}
+        Payer {{ plan ? formatPrice(plan.price, plan.currency) : '' }}<template v-if="plan?.price_usd"> ({{ formatUsd(plan.price_usd) }})</template>
       </button>
     </form>
 
@@ -263,10 +266,11 @@ async function pay(method: 'mobile_money' | 'card') {
         <span class="grow"><b>Visa, Mastercard</b><small>Apple Pay et Google Pay aussi acceptés</small></span>
       </div>
       <p class="secure muted"><AppIcon name="lock" :size="16" /> Tu saisiras ta carte sur la page sécurisée de nos partenaires (GeniusPay, Stripe). MelDrama ne voit ni ne conserve jamais tes données de carte.</p>
+      <p v-if="plan" class="field-help">Montant débité en francs CFA : {{ formatPrice(plan.price, plan.currency) }}. Si ta carte est dans une autre devise, ta banque fait la conversion.</p>
       <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
       <button type="button" class="btn btn-primary btn-block" :disabled="busy" @click="pay('card')">
         <span v-if="busy" class="spinner small" /> <AppIcon v-else name="lock" :size="18" />
-        Payer {{ plan ? formatPrice(plan.price, plan.currency) : '' }}
+        Payer {{ plan ? formatPrice(plan.price, plan.currency) : '' }}<template v-if="plan?.price_usd"> ({{ formatUsd(plan.price_usd) }})</template>
       </button>
     </div>
 

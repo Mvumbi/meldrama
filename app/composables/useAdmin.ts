@@ -25,6 +25,7 @@ export const ADMIN_PAGES = [
   { to: '/admin/audience', label: 'Audience', icon: 'globe', permission: 'analytics.view' },
   { to: '/admin/series', label: 'Séries', icon: 'film', permission: 'series.view' },
   { to: '/admin/transactions', label: 'Transactions', icon: 'receipt', permission: 'transactions.view' },
+  { to: '/admin/tarifs', label: 'Tarifs', icon: 'card', permission: 'pricing.manage' },
   { to: '/admin/utilisateurs', label: 'Utilisateurs', icon: 'users', permission: 'users.view' },
   { to: '/admin/equipe', label: 'Équipe', icon: 'shield', permission: 'staff.manage' },
   { to: '/admin/roles', label: 'Rôles', icon: 'key', permission: 'staff.manage' },

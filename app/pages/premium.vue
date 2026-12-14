@@ -22,7 +22,10 @@ const benefits = [
 ]
 
 function perDay(plan: Plan) {
-  return Math.round(plan.price / Math.max(1, plan.duration_days))
+  return (plan.price_usd ?? plan.price) / Math.max(1, plan.duration_days)
+}
+function perDayLabel(plan: Plan) {
+  return plan.price_usd ? formatUsd(perDay(plan)) : formatPrice(Math.round(perDay(plan)), plan.currency)
 }
 const best = computed(() => [...plans.value].sort((a, b) => perDay(a) - perDay(b))[0]?.code)
 
@@ -65,15 +68,16 @@ useSeoMeta({ title: 'Premium', description: 'Débloque toutes les séries MelDra
       <article v-for="plan in plans" :key="plan.code" class="plan card" :class="{ best: plan.code === best }">
         <span v-if="plan.code === best && plans.length > 1" class="badge badge-gold best-badge">Meilleure offre</span>
         <h2>{{ plan.name }}</h2>
-        <p class="price">{{ formatPrice(plan.price, plan.currency) }}</p>
-        <p class="muted">{{ plan.duration_days }} jours · environ {{ formatPrice(perDay(plan), plan.currency) }} / jour</p>
+        <p class="price">{{ planPrice(plan) }}</p>
+        <p v-if="plan.price_usd" class="local">soit <b>{{ formatPrice(plan.price, plan.currency) }}</b> <span class="faint">(XAF · XOF)</span></p>
+        <p class="muted">{{ plan.duration_days }} jours · environ {{ perDayLabel(plan) }} / jour</p>
         <button type="button" class="btn btn-block" :class="plan.code === best ? 'btn-primary' : 'btn-ghost'" @click="choose(plan)">
           {{ auth.isSubscribed.value ? 'Prolonger' : 'S’abonner' }}
         </button>
       </article>
     </div>
 
-    <p class="secure faint"><AppIcon name="lock" :size="16" /> Paiement traité sur la page sécurisée de nos partenaires. Aucune donnée bancaire n’est enregistrée par MelDrama.</p>
+    <p class="secure faint"><AppIcon name="lock" :size="16" /> Prix en dollars ; le paiement est débité en francs CFA (XAF ou XOF, même montant). Paiement traité sur la page sécurisée de nos partenaires, aucune donnée bancaire n’est enregistrée par MelDrama.</p>
 
     <PaymentDialog :open="open" :plan="selected" :series-slug="seriesSlug" @close="open = false" />
   </div>
@@ -95,6 +99,7 @@ useSeoMeta({ title: 'Premium', description: 'Débloque toutes les séries MelDra
 .plan.best { border: 2px solid var(--primary); }
 .best-badge { position: absolute; top: -11px; right: 16px; }
 .price { font-size: 2rem; font-weight: 850; letter-spacing: -.02em; }
+.local { font-size: .95rem; margin-top: -4px; }
 .plan .btn { margin-top: 10px; }
 .plan-skel { height: 200px; border-radius: var(--radius-lg); }
 .secure { display: flex; gap: 8px; align-items: center; justify-content: center; text-align: center; margin-top: 22px; font-size: .85rem; }

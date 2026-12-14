@@ -52,7 +52,18 @@ export interface User {
   has_dashboard?: boolean
 }
 
-export interface Plan { code: string; name: string; price: number; currency: string; duration_days: number }
+export interface Plan {
+  code: string
+  name: string
+  /** Montant réellement débité, en francs CFA (même valeur en XAF et en XOF) */
+  price: number
+  currency: string
+  duration_days: number
+  /** Prix affiché, en dollars */
+  price_usd?: number
+  display_currency?: string
+  local_prices?: { XAF: number; XOF: number }
+}
 
 export interface Playback { episode_id: number; series_slug: string; number: number; duration_seconds: number; hls_url: string; view_token?: string }
 
@@ -76,6 +87,7 @@ export interface PaymentResult {
   method: 'mobile_money' | 'card'
   amount: number
   currency: string
+  amount_usd?: number | null
   plan: string
   redirect_url: string | null
   subscription: SubscriptionStatus | null

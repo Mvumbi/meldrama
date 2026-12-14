@@ -4,6 +4,17 @@ export function formatPrice(amount: number, currency = 'XAF') {
   return `${new Intl.NumberFormat('fr-FR').format(amount).replace(/\u202f/g, '\u00a0')}\u00a0${label}`
 }
 
+/** Prix en dollars : « 2,46 $ » (deux décimales, format français). */
+export function formatUsd(amount: number | null | undefined) {
+  const n = Number(amount) || 0
+  return `${new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n).replace(/\u202f/g, '\u00a0')}\u00a0$`
+}
+
+/** Prix d'une offre : en dollars si l'API le fournit, sinon montant en francs CFA. */
+export function planPrice(plan: { price: number; currency: string; price_usd?: number | null }) {
+  return plan.price_usd ? formatUsd(plan.price_usd) : formatPrice(plan.price, plan.currency)
+}
+
 export function formatDate(value: string | null | undefined, withTime = false) {
   if (!value) return ''
   const date = new Date(value)
