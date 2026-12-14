@@ -14,10 +14,14 @@ export interface DjangoResult<T = unknown> {
 }
 
 interface CallOptions {
-  method?: 'GET' | 'POST' | 'PATCH'
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
   body?: unknown
   query?: Record<string, string>
   auth?: boolean
+  /** En-têtes supplémentaires (ex. origine géographique transmise avec le secret du proxy). */
+  headers?: Record<string, string>
+  /** Réponse binaire (PDF, CSV) au lieu de JSON. */
+  raw?: boolean
 }
 
 // Un renouvellement en cours par refresh token : évite deux rotations simultanées.
@@ -25,7 +29,7 @@ const refreshing = new Map<string, Promise<{ access: string; refresh: string } |
 
 async function rawCall<T>(event: H3Event, path: string, options: CallOptions, access: string): Promise<DjangoResult<T>> {
   const config = useRuntimeConfig(event)
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers: Record<string, string> = { Accept: options.raw ? '*/*' : 'application/json' }
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
   if (access) headers.Authorization = `Bearer ${access}`
   const ip = clientIp(event)
@@ -35,6 +39,7 @@ async function rawCall<T>(event: H3Event, path: string, options: CallOptions, ac
   }
   const ua = getRequestHeader(event, 'user-agent')
   if (ua) headers['User-Agent'] = `${ua.slice(0, 200)} MelDramaWeb/1.0`
+  if (config.proxySecret) Object.assign(headers, options.headers || {})
 
   const url = new URL(`${config.apiBase}${path}`)
   for (const [key, value] of Object.entries(options.query || {})) url.searchParams.set(key, value)
@@ -44,7 +49,8 @@ async function rawCall<T>(event: H3Event, path: string, options: CallOptions, ac
       method: options.method || 'GET',
       headers,
       body: options.body as BodyInit | Record<string, unknown> | undefined,
-      timeout: 20_000,
+      timeout: options.raw ? 60_000 : 20_000,
+      responseType: options.raw ? 'arrayBuffer' : undefined,
       retry: options.method && options.method !== 'GET' ? 0 : 1,
       ignoreResponseError: true,
       redirect: 'manual',

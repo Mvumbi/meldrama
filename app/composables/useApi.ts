@@ -44,7 +44,7 @@ function toApiError(error: unknown): ApiError {
 export function useApi() {
   return async function api<T>(
     path: string,
-    options: { method?: 'GET' | 'POST' | 'PATCH'; body?: unknown; query?: Record<string, string | number | undefined> } = {},
+    options: { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown; query?: Record<string, string | number | undefined> } = {},
   ): Promise<T> {
     const query: Record<string, string> = {}
     for (const [key, value] of Object.entries(options.query || {})) {

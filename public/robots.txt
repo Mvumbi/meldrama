@@ -2,6 +2,7 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /admin
 Disallow: /profil
 Disallow: /ma-liste
 Disallow: /regarder/

@@ -97,6 +97,7 @@ useSeoMeta({ title: 'Mon profil', robots: 'noindex' })
         </div>
 
         <div class="card menu">
+          <NuxtLink v-if="auth.user.value?.has_dashboard" to="/admin" class="menu-item"><AppIcon name="chart" :size="20" /> Tableau de bord <AppIcon name="chevron-right" :size="18" class="end" /></NuxtLink>
           <button type="button" class="menu-item" @click="openEdit"><AppIcon name="edit" :size="20" /> Modifier mon profil <AppIcon name="chevron-right" :size="18" class="end" /></button>
           <button type="button" class="menu-item" @click="errors = {}; passwordOpen = true"><AppIcon name="key" :size="20" /> Changer mon mot de passe <AppIcon name="chevron-right" :size="18" class="end" /></button>
           <button type="button" class="menu-item" @click="toggle"><AppIcon :name="isDark ? 'sun' : 'moon'" :size="20" /> {{ isDark ? 'Passer en mode clair' : 'Passer en mode sombre' }}</button>

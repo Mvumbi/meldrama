@@ -6,11 +6,14 @@
 
 const apiBase = (process.env.NUXT_API_BASE || 'http://localhost:8000').replace(/\/+$/, '')
 const apiOrigin = new URL(apiBase).origin
-const isHttpsApi = apiOrigin.startsWith('https://')
 // Adresse publique du site (liens canoniques, sitemap, partage, anti-CSRF).
 // Ordre : NUXT_PUBLIC_SITE_URL, sinon le domaine de production fourni par Vercel, sinon le local.
 const vercelDomain = process.env.VERCEL_ENV === 'production' ? process.env.VERCEL_PROJECT_PRODUCTION_URL : ''
 const siteUrl = (process.env.NUXT_PUBLIC_SITE_URL || (vercelDomain ? `https://${vercelDomain}` : 'http://localhost:3000')).replace(/\/+$/, '')
+// Le site est-il servi en HTTPS ? (Vercel : toujours.) Décide des cookies « Secure », de HSTS et de
+// la mise à niveau des requêtes en https. On se fie au site, pas à l'API : en local (http://localhost)
+// avec l'API en ligne (https), le site doit rester en http pour fonctionner.
+const isHttpsSite = siteUrl.startsWith('https://') || Boolean(process.env.VERCEL)
 // Domaines supplémentaires autorisés pour les vidéos HLS (CDN), séparés par des espaces.
 const videoOrigins = (process.env.NUXT_VIDEO_ORIGINS || 'https:').split(/\s+/).filter(Boolean)
 
@@ -28,7 +31,7 @@ export default defineNuxtConfig({
     // true derrière Nginx (qui écrit X-Real-IP) ; false si Nuxt est exposé directement.
     trustProxy: false,
     // Cookies « Secure » (https). Laisser true en production.
-    cookieSecure: isHttpsApi,
+    cookieSecure: isHttpsSite,
     public: {
       siteUrl,
       siteName: 'MelDrama',
@@ -81,6 +84,11 @@ export default defineNuxtConfig({
     '/logo-128.webp': { headers: { 'cache-control': 'public, max-age=604800, stale-while-revalidate=86400' } },
     '/og-image.jpg': { headers: { 'cache-control': 'public, max-age=604800' } },
     '/favicon.ico': { headers: { 'cache-control': 'public, max-age=604800' } },
+    // Tableau de bord de l'équipe : rendu uniquement dans le navigateur (aucune donnée privée côté
+    // serveur), jamais en cache, jamais indexé.
+    '/admin': { ssr: false, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' } },
+    '/admin/**': { ssr: false, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' } },
+    '/api/admin/**': { headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' } },
     // Pages personnelles : jamais en cache partagé.
     '/profil': { headers: { 'cache-control': 'no-store' } },
     '/ma-liste': { headers: { 'cache-control': 'no-store' } },
@@ -95,6 +103,10 @@ export default defineNuxtConfig({
     // Connexion, inscription, mot de passe : limite stricte contre la force brute.
     '/api/auth/**': {
       security: { rateLimiter: { tokensPerInterval: 20, interval: 60_000 } },
+    },
+    // Vérification de la session (à chaque ouverture de page) : limite générale, pas la limite stricte.
+    '/api/auth/session': {
+      security: { rateLimiter: { tokensPerInterval: 240, interval: 60_000 } },
     },
   },
 
@@ -111,7 +123,7 @@ export default defineNuxtConfig({
       crossOriginResourcePolicy: 'same-origin',
       referrerPolicy: 'strict-origin-when-cross-origin',
       xFrameOptions: 'DENY',
-      strictTransportSecurity: isHttpsApi ? { maxAge: 31536000, includeSubdomains: true } : false,
+      strictTransportSecurity: isHttpsSite ? { maxAge: 31536000, includeSubdomains: true } : false,
       permissionsPolicy: {
         camera: [],
         microphone: [],
@@ -138,7 +150,7 @@ export default defineNuxtConfig({
         'connect-src': ["'self'", apiOrigin, ...videoOrigins],
         'worker-src': ["'self'", 'blob:'],
         'manifest-src': ["'self'"],
-        'upgrade-insecure-requests': isHttpsApi,
+        'upgrade-insecure-requests': isHttpsSite,
       },
     },
     rateLimiter: {

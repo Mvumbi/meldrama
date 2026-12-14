@@ -48,6 +48,8 @@ export interface User {
   phone: string
   date_joined: string
   subscription: SubscriptionStatus
+  /** Membre de l'équipe : accès au tableau de bord /admin */
+  has_dashboard?: boolean
 }
 
 export interface Plan { code: string; name: string; price: number; currency: string; duration_days: number }

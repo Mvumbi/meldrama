@@ -1,13 +1,13 @@
 /**
  * Passerelle vers l'API Django, limitée à une liste blanche de routes et de méthodes.
- * Tout le reste (webhook de paiement, admin, rafraîchissement de jeton…) est inaccessible ici.
+ * Tout le reste (webhook de paiement, admin Django, rafraîchissement de jeton…) est inaccessible ici.
  */
 import { relay } from '../utils/django'
 
 const UUID = '[0-9a-fA-F-]{36}'
 const SLUG = '[-a-zA-Z0-9_]{1,170}'
 
-const RULES: Array<{ method: 'GET' | 'POST' | 'PATCH'; pattern: RegExp }> = [
+const RULES: Array<{ method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; pattern: RegExp }> = [
   { method: 'GET', pattern: /^catalog\/(home|recommendations|categories|banners|series)\/$/ },
   { method: 'GET', pattern: new RegExp(`^catalog/series/${SLUG}/$`) },
   { method: 'GET', pattern: /^catalog\/episodes\/\d{1,9}\/play\/$/ },
@@ -19,9 +19,21 @@ const RULES: Array<{ method: 'GET' | 'POST' | 'PATCH'; pattern: RegExp }> = [
   { method: 'GET', pattern: /^auth\/me\/$/ },
   { method: 'PATCH', pattern: /^auth\/me\/$/ },
   { method: 'POST', pattern: /^auth\/password\/reset\/(verify\/|confirm\/)?$/ },
+  // Tableau de bord d'administration (chaque route vérifie aussi les permissions côté Django)
+  { method: 'GET', pattern: /^admin\/(me|permissions|overview|audience|series|transactions|users|roles|staff|audit)\/$/ },
+  { method: 'PATCH', pattern: /^admin\/series\/\d{1,9}\/$/ },
+  { method: 'GET', pattern: /^admin\/users\/\d{1,9}\/$/ },
+  { method: 'PATCH', pattern: /^admin\/users\/\d{1,9}\/$/ },
+  { method: 'POST', pattern: /^admin\/(roles|staff)\/$/ },
+  { method: 'PATCH', pattern: /^admin\/(roles|staff)\/\d{1,9}\/$/ },
+  { method: 'DELETE', pattern: /^admin\/(roles|staff)\/\d{1,9}\/$/ },
 ]
 
-const ALLOWED_QUERY = new Set(['page', 'page_size', 'search', 'category', 'watched', 'liked'])
+const ALLOWED_QUERY = new Set([
+  'page', 'page_size', 'search', 'category', 'watched', 'liked',
+  // Filtres du tableau de bord
+  'days', 'start', 'end', 'status', 'method', 'country', 'currency', 'series', 'ordering', 'filter', 'action',
+])
 
 export default defineEventHandler(async (event) => {
   const method = event.method.toUpperCase()
@@ -39,6 +51,8 @@ export default defineEventHandler(async (event) => {
     if (ALLOWED_QUERY.has(key) && typeof value === 'string') query[key] = value.slice(0, 1000)
   }
   const body = method === 'GET' ? undefined : await readBody(event)
+  // Données d'administration : jamais gardées en cache.
+  if (path.startsWith('admin/')) setResponseHeader(event, 'Cache-Control', 'no-store')
   const load = () => callDjango(event, `/api/${path}`, { method: rule.method, body, query })
   // Visiteur non connecté + données publiques : réponse servie depuis un cache court (plus rapide).
   const result = isCacheable(method, path) && isAnonymous(event)

@@ -12,6 +12,10 @@ export function useAuth() {
   function setUser(next: User | null) {
     const changed = JSON.stringify(next?.subscription ?? null) !== JSON.stringify(user.value?.subscription ?? null)
       || (next?.id ?? null) !== (user.value?.id ?? null)
+    if ((next?.id ?? null) !== (user.value?.id ?? null)) {
+      // Autre compte (ou déconnexion) : les droits du tableau de bord sont rechargés.
+      useState('md-admin-me').value = null
+    }
     user.value = next
     if (changed) version.value++ // les écrans rechargent les cadenas
   }

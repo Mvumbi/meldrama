@@ -1,0 +1,32 @@
+import type { AdminMe } from '~/utils/admin'
+
+/** Accès de l'équipe au tableau de bord. Les permissions viennent toujours de Django. */
+export function useAdmin() {
+  const me = useState<AdminMe | null>('md-admin-me', () => null)
+  const days = useState<number>('md-admin-days', () => 30)
+
+  async function load(force = false) {
+    if (me.value && !force) return me.value
+    const api = useApi()
+    me.value = await api<AdminMe>('admin/me')
+    return me.value
+  }
+
+  function can(code: string) {
+    return Boolean(me.value?.permissions.includes(code))
+  }
+
+  return { me, days, load, can }
+}
+
+/** Pages du tableau de bord, dans l'ordre du menu, avec la permission requise. */
+export const ADMIN_PAGES = [
+  { to: '/admin', label: 'Tableau de bord', icon: 'grid', permission: 'dashboard.view' },
+  { to: '/admin/audience', label: 'Audience', icon: 'globe', permission: 'analytics.view' },
+  { to: '/admin/series', label: 'Séries', icon: 'film', permission: 'series.view' },
+  { to: '/admin/transactions', label: 'Transactions', icon: 'receipt', permission: 'transactions.view' },
+  { to: '/admin/utilisateurs', label: 'Utilisateurs', icon: 'users', permission: 'users.view' },
+  { to: '/admin/equipe', label: 'Équipe', icon: 'shield', permission: 'staff.manage' },
+  { to: '/admin/roles', label: 'Rôles', icon: 'key', permission: 'staff.manage' },
+  { to: '/admin/journal', label: 'Journal', icon: 'history', permission: 'audit.view' },
+] as const
