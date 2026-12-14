@@ -74,8 +74,11 @@ uploader.onEpisodeUpdate(upsert)
 let poll: ReturnType<typeof setInterval> | undefined
 async function pollEncoding() {
   if (document.hidden) return
+  // « Envoi en cours » sans envoi actif dans cet onglet (page rechargée, envoi fini ailleurs) :
+  // on demande aussi l'état à Bunny, sinon l'épisode resterait bloqué.
+  const busyStates = ['waiting', 'preparing', 'uploading', 'paused']
   const pending = episodes.value.filter((e) => e.status === 'encoding'
-    || (e.status === 'uploading' && uploader.jobFor(e.id)?.state === 'done'))
+    || (e.status === 'uploading' && !busyStates.includes(uploader.jobFor(e.id)?.state ?? '')))
   for (const ep of pending.slice(0, 6)) {
     try {
       const fresh = await api<AdminEpisode>(`admin/episodes/${ep.id}/refresh`, { method: 'POST', body: {} })
@@ -260,6 +263,17 @@ function onSeriesSaved(saved: Record<string, unknown>) {
   toast.show('Série mise à jour.')
 }
 
+// ---------------------------------------------------------------- visibilité publique
+/** Raison pour laquelle le public ne voit pas l'épisode (null = visible). */
+function hiddenReason(ep: AdminEpisode): string | null {
+  if (!series.value?.is_published) return 'Série en brouillon'
+  if (!ep.is_published) return 'Épisode masqué'
+  if (ep.status === 'encoding' || ep.status === 'uploading') return 'Vidéo pas encore prête'
+  if (ep.status === 'error') return 'Échec de l\'encodage'
+  if (ep.status !== 'ready') return 'Aucune vidéo'
+  return null
+}
+
 // ---------------------------------------------------------------- affichage
 const STATUS_CLASS: Record<string, string> = { ready: 'good', encoding: 'wait', uploading: 'info', error: 'bad', draft: '' }
 
@@ -302,7 +316,7 @@ const JOB_LABEL: Record<string, string> = {
           <p class="muted">{{ series.categories.map((c) => c.name).join(' · ') || 'Sans catégorie' }}</p>
           <div class="tags">
             <span class="adm-tag" :class="series.is_published ? 'good' : ''">{{ series.is_published ? 'Publiée' : 'Brouillon' }}</span>
-            <span class="adm-tag">{{ num(stats.online) }} / {{ num(stats.total) }} épisodes en ligne</span>
+            <span class="adm-tag">{{ num(stats.online) }} / {{ num(stats.total) }} épisodes publiés et prêts</span>
             <span v-if="stats.pending" class="adm-tag wait">{{ num(stats.pending) }} en cours de traitement</span>
           </div>
         </div>
@@ -324,6 +338,13 @@ const JOB_LABEL: Record<string, string> = {
         </div>
       </section>
 
+      <p v-if="!series.is_published && stats.ready" class="warn adm-section">
+        <AppIcon name="info" :size="16" />
+        <span>
+          La série est en <b>brouillon</b> : ses épisodes ne sont visibles ni sur le site ni dans l'application.
+          <button v-if="canManage" type="button" class="link" :disabled="busy === 'publish'" @click="togglePublish">Publier la série</button>
+        </span>
+      </p>
       <p v-if="config && !config.configured" class="warn adm-section">
         <AppIcon name="info" :size="16" /> Bunny Stream n'est pas configuré sur le serveur : l'envoi de vidéos est indisponible.
       </p>
@@ -401,7 +422,7 @@ const JOB_LABEL: Record<string, string> = {
           <table class="adm-table">
             <thead>
               <tr>
-                <th>N°</th><th>Titre</th><th>Vidéo</th><th class="num">Durée</th><th class="num">Vues</th><th>Publié</th><th><span class="sr-only">Actions</span></th>
+                <th>N°</th><th>Titre</th><th>Vidéo</th><th class="num">Durée</th><th class="num">Vues</th><th>Publié</th><th>Public</th><th><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -428,7 +449,7 @@ const JOB_LABEL: Record<string, string> = {
                   </template>
                   <template v-else>
                     <span class="adm-tag" :class="STATUS_CLASS[ep.status]">
-                      {{ ep.status_label }}<template v-if="ep.status === 'encoding' && ep.encode_progress"> {{ ep.encode_progress }} %</template>
+                      {{ ep.status === 'encoding' && ep.encode_progress ? `${ep.status_label} · ${ep.encode_progress} %` : ep.status_label }}
                     </span>
                     <small v-if="ep.source_filename" class="adm-sub clip">{{ ep.source_filename }}</small>
                   </template>
@@ -441,6 +462,10 @@ const JOB_LABEL: Record<string, string> = {
                     :aria-label="ep.is_published ? `Masquer l'épisode ${ep.number}` : `Publier l'épisode ${ep.number}`"
                     :disabled="!canManage || busy === `ep-${ep.id}`" @click="patchEpisode(ep, { is_published: !ep.is_published })"
                   />
+                </td>
+                <td>
+                  <span v-if="!hiddenReason(ep)" class="adm-tag good"><AppIcon name="eye" :size="12" /> Visible</span>
+                  <span v-else class="adm-tag wait">{{ hiddenReason(ep) }}</span>
                 </td>
                 <td>
                   <div v-if="canManage" class="row-actions">

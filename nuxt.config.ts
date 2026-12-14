@@ -171,8 +171,9 @@ export default defineNuxtConfig({
     requestSizeLimiter: { maxRequestSizeInBytes: 64_000, maxUploadFileRequestInBytes: 64_000, throwError: true },
     // Les entrées sont validées par Django et toutes les sorties sont échappées par Vue (+ CSP).
     xssValidator: false,
-    corsHandler: { origin: siteUrl, methods: ['GET', 'POST', 'PATCH'] },
-    allowedMethodsRestricter: { methods: ['GET', 'HEAD', 'POST', 'PATCH', 'OPTIONS'], throwError: true },
+    corsHandler: { origin: siteUrl, methods: ['GET', 'POST', 'PATCH', 'DELETE'] },
+    // DELETE : uniquement sur les routes admin listées dans server/api/[...path].ts (épisodes, rôles, équipe).
+    allowedMethodsRestricter: { methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE', 'OPTIONS'], throwError: true },
   },
 
   nitro: {
