@@ -117,12 +117,14 @@ const countries = computed(() => {
           <select v-model="filters.method" class="adm-input adm-select" aria-label="Moyen de paiement">
             <option value="">Tous les moyens</option>
             <option value="mobile_money">Mobile Money</option>
+            <option value="card">Carte bancaire</option>
           </select>
           <select v-model="filters.currency" class="adm-input adm-select" aria-label="Devise">
             <option value="">Toutes les devises</option>
             <option value="XAF">F CFA (XAF)</option>
             <option value="XOF">F CFA (XOF)</option>
             <option value="CDF">Franc congolais (CDF)</option>
+            <option value="USD">Dollar, carte (USD)</option>
           </select>
           <select v-model="filters.country" class="adm-input adm-select" aria-label="Pays">
             <option value="">Tous les pays</option>

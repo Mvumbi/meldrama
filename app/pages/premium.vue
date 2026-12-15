@@ -18,7 +18,7 @@ const benefits = [
   { icon: 'play', text: 'Tous les épisodes de toutes les séries' },
   { icon: 'sparkles', text: 'Les nouveautés dès leur sortie' },
   { icon: 'crown', text: 'Sans engagement : tu renouvelles quand tu veux' },
-  { icon: 'lock', text: 'Paiement sécurisé par Mobile Money' },
+  { icon: 'lock', text: 'Paiement sécurisé par carte bancaire ou Mobile Money' },
 ]
 
 function perDay(plan: Plan) {
@@ -80,7 +80,7 @@ useSeoMeta({ title: 'Premium', description: 'Débloque toutes les séries MelDra
       </article>
     </div>
 
-    <p class="secure faint"><AppIcon name="lock" :size="16" /> Prix en dollars ; le paiement Mobile Money est débité dans la monnaie de ton pays (francs CFA, ou francs congolais en RDC), sur la page sécurisée de notre partenaire Monerails.</p>
+    <p class="secure faint"><AppIcon name="lock" :size="16" /> Prix en dollars. Par carte (Visa, Mastercard, American Express), tu paies en dollars depuis n’importe quel pays ; par Mobile Money, le montant est débité dans la monnaie de ton pays (francs CFA, ou francs congolais en RDC). Paiement sur la page sécurisée de nos partenaires.</p>
 
     <PaymentDialog :open="open" :plan="selected" :series-slug="seriesSlug" @close="open = false" />
   </div>

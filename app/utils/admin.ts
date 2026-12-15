@@ -21,6 +21,10 @@ export function num(value: number | null | undefined) {
 }
 
 export function money(amount: number | null | undefined, currency = 'XAF') {
+  // Cartes bancaires : montants en dollars, avec centimes (0,82 USD).
+  if (currency === 'USD') {
+    return `${new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(amount) || 0).replace(/\u202f/g, ' ')} USD`
+  }
   const label = currency === 'XAF' || currency === 'XOF' ? 'FCFA' : currency
   return `${num(amount)} ${label}`
 }

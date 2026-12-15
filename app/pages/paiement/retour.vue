@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { PaymentResult } from '~/utils/types'
 
-// Retour de la page sécurisée Monerails : on demande au serveur (seule source de vérité) où en est le paiement.
+// Retour de la page sécurisée (Monerails ou MaishaPay) : on demande au serveur (seule source de vérité) où en est le paiement.
 const api = useApi()
+const route = useRoute()
 const auth = useAuth()
 const state = ref<'checking' | 'success' | 'failed' | 'timeout' | 'none'>('checking')
 const message = ref('')
@@ -11,7 +12,9 @@ let timer: ReturnType<typeof setInterval> | undefined
 let tries = 0
 
 async function check() {
-  const pending = readPendingPayment()
+  // Paiement gardé sur l'appareil, sinon identifiant renvoyé par le serveur dans l'adresse (?tx=…).
+  const fromUrl = typeof route.query.tx === 'string' && /^[0-9a-f-]{36}$/i.test(route.query.tx) ? route.query.tx : ''
+  const pending = readPendingPayment() || (fromUrl ? { id: fromUrl, at: Date.now(), returnTo: '/' } : null)
   if (!pending) { state.value = 'none'; return stop() }
   returnTo.value = pending.returnTo
   if (!auth.ready.value) await auth.refresh()

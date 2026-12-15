@@ -1,4 +1,5 @@
 export function formatPrice(amount: number, currency = 'XAF') {
+  if (currency === 'USD') return formatUsd(amount)
   const label = currency === 'XAF' || currency === 'XOF' ? 'FCFA' : currency === 'CDF' ? 'FC' : currency
   // Espace insécable classique : toutes les polices l'affichent (contrairement à l'espace fine).
   return `${new Intl.NumberFormat('fr-FR').format(amount).replace(/\u202f/g, '\u00a0')}\u00a0${label}`
