@@ -20,7 +20,8 @@ const RULES: Array<{ method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; pattern: RegEx
   { method: 'PATCH', pattern: /^auth\/me\/$/ },
   { method: 'POST', pattern: /^auth\/password\/reset\/(verify\/|confirm\/)?$/ },
   // Tableau de bord d'administration (chaque route vérifie aussi les permissions côté Django)
-  { method: 'GET', pattern: /^admin\/(me|permissions|overview|audience|series|transactions|users|roles|staff|audit)\/$/ },
+  { method: 'GET', pattern: /^admin\/(me|permissions|overview|audience|series|transactions|users|roles|staff|audit|notifications)\/$/ },
+  { method: 'POST', pattern: /^admin\/notifications\/$/ },
   { method: 'GET', pattern: /^admin\/(categories|video\/config|pricing)\/$/ },
   // Tarifs : taux dollar → F CFA et prix des offres en dollars
   { method: 'PATCH', pattern: /^admin\/pricing\/$/ },

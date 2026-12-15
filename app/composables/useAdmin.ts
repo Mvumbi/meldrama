@@ -4,6 +4,14 @@ import type { AdminMe } from '~/utils/admin'
 export function useAdmin() {
   const me = useState<AdminMe | null>('md-admin-me', () => null)
   const days = useState<number>('md-admin-days', () => 30)
+  // Période personnalisée (dates précises) : prioritaire sur `days` quand elle est renseignée.
+  const range = useState<{ start: string; end: string } | null>('md-admin-range', () => null)
+  const periodQuery = computed(() => {
+    const query: Record<string, string | number> = range.value
+      ? { start: range.value.start, end: range.value.end }
+      : { days: days.value }
+    return query
+  })
 
   async function load(force = false) {
     if (me.value && !force) return me.value
@@ -16,7 +24,7 @@ export function useAdmin() {
     return Boolean(me.value?.permissions.includes(code))
   }
 
-  return { me, days, load, can }
+  return { me, days, range, periodQuery, load, can }
 }
 
 /** Pages du tableau de bord, dans l'ordre du menu, avec la permission requise. */

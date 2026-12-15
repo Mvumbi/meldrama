@@ -32,14 +32,14 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    data.value = await api<Audience>('admin/audience', { query: { days: days.value } })
+    data.value = await api<Audience>('admin/audience', { query: { ...admin.periodQuery.value } })
   } catch (e) {
     error.value = (e as Error).message
   } finally {
     loading.value = false
   }
 }
-watch(days, load)
+watch(admin.periodQuery, load)
 onMounted(load)
 
 const t = computed(() => data.value?.totals)

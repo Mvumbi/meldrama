@@ -1,9 +1,10 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'admin', middleware: 'admin', permission: 'pricing.manage' })
 
-interface PricingPlan { code: string; name: string; duration_days: number; is_active: boolean; price_usd: number; price_local: number }
+interface PricingPlan { code: string; name: string; duration_days: number; is_active: boolean; price_usd: number; price_local: number; price_cdf: number }
 interface Pricing {
   usd_rate: number; rounding_step: number; rounding_choices: number[]; minimum_usd: number
+  cdf_rate: number; cdf_rounding_step: number; cdf_rounding_choices: number[]
   updated_at: string | null; plans: PricingPlan[]
 }
 
@@ -15,12 +16,16 @@ const error = ref('')
 const busy = ref('')
 const rate = ref('')
 const step = ref(50)
+const cdfRate = ref('')
+const cdfStep = ref(100)
 const drafts = reactive<Record<string, string>>({})
 
 function fill(p: Pricing) {
   data.value = p
   rate.value = String(p.usd_rate)
   step.value = p.rounding_step
+  cdfRate.value = String(p.cdf_rate)
+  cdfStep.value = p.cdf_rounding_step
   for (const plan of p.plans) drafts[plan.code] = plan.price_usd.toFixed(2)
 }
 
@@ -43,13 +48,24 @@ function preview(usd: string | number, r = parse(rate.value), s = step.value) {
   return Math.max(200, Math.round((value * r) / s) * s)
 }
 
-const rateChanged = computed(() => data.value && (parse(rate.value) !== data.value.usd_rate || step.value !== data.value.rounding_step))
+const rateChanged = computed(() => data.value && (
+  parse(rate.value) !== data.value.usd_rate || step.value !== data.value.rounding_step
+  || parse(cdfRate.value) !== data.value.cdf_rate || cdfStep.value !== data.value.cdf_rounding_step
+))
+
+/** Aperçu en francs congolais (RD Congo), 500 FC minimum. */
+function previewCdf(usd: string | number) {
+  const value = typeof usd === 'number' ? usd : parse(usd)
+  const r = parse(cdfRate.value)
+  if (!Number.isFinite(value) || !Number.isFinite(r) || r <= 0) return null
+  return Math.max(500, Math.round((value * r) / cdfStep.value) * cdfStep.value)
+}
 
 async function saveRate() {
   busy.value = 'rate'
   try {
-    fill(await api<Pricing>('admin/pricing', { method: 'PATCH', body: { usd_rate: parse(rate.value), rounding_step: step.value } }))
-    toast.show('Taux enregistré. Les prix en F CFA sont recalculés.')
+    fill(await api<Pricing>('admin/pricing', { method: 'PATCH', body: { usd_rate: parse(rate.value), rounding_step: step.value, cdf_rate: parse(cdfRate.value), cdf_rounding_step: cdfStep.value } }))
+    toast.show('Taux enregistrés. Les prix sont recalculés.')
   } catch (e) {
     toast.show((e as Error).message, 'error')
   } finally {
@@ -90,9 +106,9 @@ const usd = (n: number) => new Intl.NumberFormat('fr-FR', { minimumFractionDigit
           <p v-if="data.updated_at">Modifié le {{ dateTime(data.updated_at) }}</p>
         </div>
         <p class="muted small intro">
-          Les clients voient les prix en <b>dollars</b>. Le paiement est débité en <b>francs CFA</b>
-          (même montant en XAF et en XOF) : prix en dollars × taux, arrondi. Les prix en francs ne changent
-          que lorsque vous modifiez ce taux.
+          Les clients voient les prix en <b>dollars</b>. Le paiement Mobile Money est débité dans la monnaie
+          du pays : <b>francs CFA</b> (même montant en XAF et en XOF) ou <b>francs congolais</b> en RD Congo.
+          Prix en dollars × taux, arrondi. Les montants ne changent que lorsque vous modifiez un taux.
         </p>
         <form class="rate-row" @submit.prevent="saveRate">
           <label class="adm-field">
@@ -108,9 +124,22 @@ const usd = (n: number) => new Intl.NumberFormat('fr-FR', { minimumFractionDigit
               <option v-for="c in data.rounding_choices" :key="c" :value="c">{{ c }} F</option>
             </select>
           </label>
-          <button type="submit" class="btn btn-primary btn-sm" :disabled="!rateChanged || busy === 'rate'">Enregistrer le taux</button>
+          <label class="adm-field">
+            <span class="lbl">RD Congo : 1 $ =</span>
+            <span class="with-unit">
+              <input v-model="cdfRate" class="adm-input" inputmode="decimal" required aria-label="Taux : francs congolais pour 1 dollar">
+              <span class="unit">FC</span>
+            </span>
+          </label>
+          <label class="adm-field">
+            <span class="lbl">Arrondi FC</span>
+            <select v-model.number="cdfStep" class="adm-input">
+              <option v-for="c in data.cdf_rounding_choices" :key="c" :value="c">{{ c }} FC</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn-primary btn-sm" :disabled="!rateChanged || busy === 'rate'">Enregistrer les taux</button>
         </form>
-        <p class="muted small">Repère : début décembre 2026, 1 $ valait environ 607 F CFA sur les marchés.</p>
+        <p class="muted small">Repères début décembre 2026 : 1 $ ≈ 607 F CFA ; 1 $ ≈ 2 260 FC (interbancaire) à 2 330 FC (marché parallèle).</p>
       </section>
 
       <section class="adm-card adm-section">
@@ -119,15 +148,15 @@ const usd = (n: number) => new Intl.NumberFormat('fr-FR', { minimumFractionDigit
           <p>Minimum : {{ usd(data.minimum_usd) }} $ (200 F CFA)</p>
         </div>
         <div class="adm-table-wrap">
-          <table class="adm-table">
+          <table class="adm-table cards">
             <thead>
-              <tr><th>Offre</th><th>Durée</th><th>Prix affiché</th><th class="num">Débité (XAF · XOF)</th><th>En vente</th></tr>
+              <tr><th>Offre</th><th>Durée</th><th>Prix affiché</th><th class="num">Débité XAF · XOF</th><th class="num">Débité RDC</th><th>En vente</th></tr>
             </thead>
             <tbody>
               <tr v-for="plan in data.plans" :key="plan.code">
-                <td><b>{{ plan.name }}</b></td>
-                <td>{{ plan.duration_days }} jours</td>
-                <td>
+                <td class="cell-main"><b>{{ plan.name }}</b></td>
+                <td data-label="Durée">{{ plan.duration_days }} jours</td>
+                <td data-label="Prix affiché">
                   <span class="with-unit">
                     <input
                       v-model="drafts[plan.code]" class="adm-input price-input" inputmode="decimal"
@@ -137,11 +166,15 @@ const usd = (n: number) => new Intl.NumberFormat('fr-FR', { minimumFractionDigit
                     <span class="unit">$</span>
                   </span>
                 </td>
-                <td class="num">
+                <td data-label="Débité XAF · XOF" class="num">
                   <b>{{ num(preview(drafts[plan.code] ?? plan.price_usd) ?? plan.price_local) }} F</b>
                   <small v-if="rateChanged" class="adm-sub">actuellement {{ num(plan.price_local) }} F</small>
                 </td>
-                <td>
+                <td data-label="Débité RDC" class="num">
+                  <b>{{ num(previewCdf(drafts[plan.code] ?? plan.price_usd) ?? plan.price_cdf) }} FC</b>
+                  <small v-if="rateChanged" class="adm-sub">actuellement {{ num(plan.price_cdf) }} FC</small>
+                </td>
+                <td data-label="En vente">
                   <button
                     type="button" role="switch" class="adm-switch" :aria-checked="plan.is_active"
                     :aria-label="plan.is_active ? `Retirer l'offre ${plan.name} de la vente` : `Remettre l'offre ${plan.name} en vente`"
@@ -173,4 +206,12 @@ const usd = (n: number) => new Intl.NumberFormat('fr-FR', { minimumFractionDigit
 .with-unit .unit { position: absolute; right: 12px; color: var(--muted); font-size: .85rem; pointer-events: none; }
 .price-input { width: 120px !important; padding-right: 30px !important; }
 .hint { margin-top: 12px; }
+@media (max-width: 760px) {
+  .rate-row { gap: 10px; }
+  .rate-row .adm-field { flex: 1 1 calc(50% - 10px); min-width: 0; }
+  .rate-row .with-unit, .rate-row .with-unit .adm-input, .rate-row select { width: 100%; }
+  .rate-row .btn { flex: 1 1 100%; justify-content: center; }
+  .price-input { width: 100% !important; }
+  td .with-unit { width: 100%; }
+}
 </style>

@@ -96,7 +96,7 @@ useSeoMeta({ title: 'Mot de passe oublié', robots: 'noindex' })
 <style scoped>
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .steps i { height: 4px; border-radius: 4px; background: var(--border); }
-.steps i.on { background: var(--brand-gradient); }
+.steps i.on { background: var(--primary); }
 .code { letter-spacing: .5em; text-align: center; font-size: 1.3rem; font-weight: 800; }
-.back { text-align: center; font-size: .9rem; font-weight: 600; }
+.back { font-size: .9rem; font-weight: 600; padding-top: 16px; border-top: 1px solid var(--border); }
 </style>

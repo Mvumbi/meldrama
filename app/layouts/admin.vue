@@ -17,6 +17,15 @@ const initials = computed(() => {
 
 watch(() => route.fullPath, () => { open.value = false })
 
+// Menu mobile : Échap ferme le tiroir, la page derrière ne défile pas quand il est ouvert.
+function onKey(e: KeyboardEvent) { if (e.key === 'Escape') open.value = false }
+watch(open, (v) => { if (import.meta.client) document.documentElement.classList.toggle('adm-lock', v) })
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  document.documentElement.classList.remove('adm-lock')
+})
+
 async function logout() {
   await auth.logout()
   await navigateTo('/connexion')
@@ -28,7 +37,7 @@ useSeoMeta({ robots: 'noindex, nofollow' })
 
 <template>
   <div class="admin" :class="{ 'menu-open': open }">
-    <aside class="side" aria-label="Menu d'administration">
+    <aside id="adm-menu" class="side" aria-label="Menu d'administration">
       <div class="side-head">
         <NuxtLink to="/admin" class="brand-link" aria-label="Tableau de bord">
           <BrandLogo :size="30" />
@@ -70,11 +79,13 @@ useSeoMeta({ robots: 'noindex, nofollow' })
 
     <div class="main">
       <header class="topbar">
-        <button type="button" class="icon-btn burger" aria-label="Ouvrir le menu" @click="open = true">
+        <button type="button" class="icon-btn burger" aria-label="Ouvrir le menu" aria-controls="adm-menu" :aria-expanded="open" @click="open = true">
           <AppIcon name="menu" :size="20" />
         </button>
         <h1 class="top-title">{{ current?.label || 'Administration' }}</h1>
         <div class="top-actions">
+          <AdminSearch />
+          <AdminNotifications />
           <ThemeToggle />
         </div>
       </header>
@@ -89,9 +100,10 @@ useSeoMeta({ robots: 'noindex, nofollow' })
 <style scoped>
 .admin { --side-w: 232px; min-height: 100dvh; display: flex; background: var(--bg); }
 .side {
-  position: fixed; inset: 0 auto 0 0; z-index: 60; width: var(--side-w); display: flex; flex-direction: column;
-  background: var(--surface); border-right: 1px solid var(--border); padding: 14px 12px;
-  transform: translateX(-100%); transition: transform .25s var(--ease);
+  position: fixed; inset: 0 auto 0 0; z-index: 60; width: min(300px, 86vw); display: flex; flex-direction: column;
+  background: var(--surface); border-right: 1px solid var(--border);
+  padding: max(14px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-100%); transition: transform .25s var(--ease); overscroll-behavior: contain;
 }
 .menu-open .side { transform: none; box-shadow: var(--shadow); }
 .scrim { position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, .45); opacity: 0; pointer-events: none; transition: opacity .2s; }
@@ -128,11 +140,19 @@ useSeoMeta({ robots: 'noindex, nofollow' })
   padding: 0 clamp(14px, 3vw, 32px); background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: blur(12px); border-bottom: 1px solid var(--border);
 }
+.top-actions { display: flex; align-items: center; gap: 6px; }
 .top-title { font-size: 1.05rem; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .content { padding: clamp(14px, 2.2vw, 26px); max-width: 1440px; width: 100%; margin: 0 auto; }
 
+/* Mobile et tablette : liens plus grands (doigt), titre de page bien lisible. */
+@media (max-width: 1023px) {
+  .side-link { min-height: 46px; font-size: 1rem; }
+  .side-link.subtle { min-height: 42px; }
+  .topbar { height: 54px; }
+}
+
 @media (min-width: 1024px) {
-  .side { transform: none; }
+  .side { width: var(--side-w); transform: none; }
   .scrim, .burger, .close-menu { display: none; }
   .main { margin-left: var(--side-w); }
 }
@@ -147,6 +167,52 @@ html:has(.admin) .btn { min-height: 40px; padding: 0 18px; font-size: .95rem; }
 html:has(.admin) .btn-sm { min-height: 34px; padding: 0 13px; font-size: .88rem; gap: 6px; }
 html:has(.admin) .icon-btn { width: 36px; height: 36px; }
 html:has(.admin) [role='dialog'] h2 { font-size: 1.15rem; }
+html.adm-lock { overflow: hidden; }
+
+/* Barres de filtres sur petit écran : recherche pleine largeur, listes deux par ligne, boutons qui s'étirent. */
+@media (max-width: 760px) {
+  .adm-toolbar { gap: 8px; }
+  .adm-toolbar > .adm-search, .adm-toolbar > .grow { flex: 1 1 100%; }
+  .adm-toolbar > select, .adm-toolbar > .adm-select { flex: 1 1 calc(50% - 8px); min-width: 0; }
+  .adm-toolbar > .btn { flex: 1 1 auto; justify-content: center; }
+  .adm-toolbar > .period { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+}
+
+/* Tableaux du tableau de bord : sur petit écran, chaque ligne devient une carte lisible.
+   La cellule « principale » occupe toute la largeur en haut, les autres s'affichent avec leur libellé. */
+@media (max-width: 760px) {
+  .adm-table-wrap:has(.adm-table.cards) { margin: 0; padding: 0; overflow: visible; }
+  .adm-table.cards, .adm-table.cards tbody, .adm-table.cards td { display: block; width: 100%; }
+  .adm-table.cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .adm-table.cards tbody { display: grid; gap: 10px; }
+  .adm-table.cards tbody tr {
+    position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px;
+    padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+  }
+  .adm-table.cards tbody tr:hover { background: var(--surface); }
+  .adm-table.cards tbody tr.clickable:active { background: var(--surface-2); }
+  .adm-table.cards td { padding: 0; border: 0; min-width: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .adm-table.cards td.num { text-align: left; }
+  .adm-table.cards td[data-label]::before {
+    content: attr(data-label); display: block; margin-bottom: 2px;
+    font-size: .7rem; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--muted);
+  }
+  .adm-table.cards .clip { max-width: none; white-space: normal; }
+  .adm-table.cards .nowrap { white-space: normal; }
+  .adm-table.cards td.cell-main { grid-column: 1 / -1; order: -2; font-size: .95rem; padding-right: 36px; }
+  .adm-table.cards td.cell-main .adm-input { flex: 1 1 auto; width: auto; min-width: 0; }
+
+  .adm-table.cards td.cell-main .adm-sub { white-space: normal; }
+  .adm-table.cards td.cell-amount { order: -1; }
+  .adm-table.cards td.cell-amount b { font-size: 1.05rem; }
+  .adm-table.cards td.cell-wide { grid-column: 1 / -1; }
+  .adm-table.cards td.cell-actions { grid-column: 1 / -1; order: 10; padding-top: 10px; border-top: 1px solid var(--border); }
+  .adm-table.cards td.cell-actions > .btn { width: 100%; justify-content: center; }
+  .adm-table.cards td.cell-corner { position: absolute; top: 8px; right: 8px; width: auto; }
+  .adm-table.cards td.cell-hide { display: none; }
+  .adm-table.cards td:empty { display: none; }
+}
+
 /* Couleur des graphiques (une seule série) : validée pour le contraste sur fond clair et sombre. */
 .admin { --chart-1: #e0262b; }
 html.theme-dark .admin { --chart-1: #ff4d52; }

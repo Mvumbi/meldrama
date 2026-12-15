@@ -419,7 +419,7 @@ const JOB_LABEL: Record<string, string> = {
           <p>{{ num(stats.ready) }} vidéo{{ stats.ready > 1 ? 's' : '' }} prête{{ stats.ready > 1 ? 's' : '' }}</p>
         </div>
         <div v-if="episodes.length" class="adm-table-wrap">
-          <table class="adm-table">
+          <table class="adm-table cards">
             <thead>
               <tr>
                 <th>N°</th><th>Titre</th><th>Vidéo</th><th class="num">Durée</th><th class="num">Vues</th><th>Publié</th><th>Public</th><th><span class="sr-only">Actions</span></th>
@@ -427,13 +427,13 @@ const JOB_LABEL: Record<string, string> = {
             </thead>
             <tbody>
               <tr v-for="ep in episodes" :key="ep.id">
-                <td>
+                <td data-label="N°" class="cell-num">
                   <input
                     class="adm-input mini num-input" type="number" min="1" max="9999" :value="ep.number"
                     :disabled="!canManage" :aria-label="`Numéro de l'épisode ${ep.number}`" @change="saveNumber(ep, $event)"
                   >
                 </td>
-                <td>
+                <td class="cell-main">
                   <div class="adm-row">
                     <img v-if="ep.thumbnail" :src="ep.thumbnail" alt="" class="thumb" loading="lazy">
                     <span v-else class="thumb" />
@@ -443,7 +443,7 @@ const JOB_LABEL: Record<string, string> = {
                     >
                   </div>
                 </td>
-                <td>
+                <td data-label="Vidéo" class="cell-wide">
                   <template v-if="uploader.jobFor(ep.id) && ['waiting', 'preparing', 'uploading', 'paused', 'error'].includes(uploader.jobFor(ep.id)!.state)">
                     <span class="adm-tag info">{{ JOB_LABEL[uploader.jobFor(ep.id)!.state] }} {{ percent(uploader.jobFor(ep.id)!) }} %</span>
                   </template>
@@ -454,20 +454,20 @@ const JOB_LABEL: Record<string, string> = {
                     <small v-if="ep.source_filename" class="adm-sub clip">{{ ep.source_filename }}</small>
                   </template>
                 </td>
-                <td class="num">{{ duration(ep.duration_seconds) }}</td>
-                <td class="num">{{ num(ep.view_count) }}</td>
-                <td>
+                <td data-label="Durée" class="num">{{ duration(ep.duration_seconds) }}</td>
+                <td data-label="Vues" class="num">{{ num(ep.view_count) }}</td>
+                <td data-label="Publié">
                   <button
                     type="button" role="switch" class="adm-switch" :aria-checked="ep.is_published"
                     :aria-label="ep.is_published ? `Masquer l'épisode ${ep.number}` : `Publier l'épisode ${ep.number}`"
                     :disabled="!canManage || busy === `ep-${ep.id}`" @click="patchEpisode(ep, { is_published: !ep.is_published })"
                   />
                 </td>
-                <td>
+                <td data-label="Public">
                   <span v-if="!hiddenReason(ep)" class="adm-tag good"><AppIcon name="eye" :size="12" /> Visible</span>
                   <span v-else class="adm-tag wait">{{ hiddenReason(ep) }}</span>
                 </td>
-                <td>
+                <td class="cell-actions">
                   <div v-if="canManage" class="row-actions">
                     <button type="button" class="btn btn-ghost btn-xs" :disabled="!config?.configured" @click="pickFor(ep)">
                       {{ ep.status === 'uploading' && !uploader.jobFor(ep.id) ? 'Reprendre' : ep.has_video ? 'Remplacer' : 'Envoyer' }}

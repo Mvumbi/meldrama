@@ -3,8 +3,7 @@ defineProps<{ title: string; subtitle?: string }>()
 </script>
 
 <template>
-  <div v-reveal="{ y: 24 }" class="auth-card card">
-    <NuxtLink to="/" class="logo" aria-label="Accueil"><BrandLogo :size="48" :with-name="false" /></NuxtLink>
+  <div class="auth-card">
     <h1>{{ title }}</h1>
     <p v-if="subtitle" class="muted sub">{{ subtitle }}</p>
     <slot />
@@ -12,19 +11,14 @@ defineProps<{ title: string; subtitle?: string }>()
 </template>
 
 <style scoped>
-/* Carte compacte et toujours contenue dans l'écran, quelle que soit sa largeur. */
-.auth-card {
-  width: 100%; max-width: 420px; min-width: 0; padding: clamp(20px, 5vw, 32px);
-  display: flex; flex-direction: column; gap: 14px; box-shadow: var(--shadow);
-}
+/* Formulaire à plat, aligné à gauche, toujours contenu dans l'écran. */
+.auth-card { width: 100%; max-width: 400px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .auth-card :deep(form),
 .auth-card :deep(.field) { min-width: 0; }
-.logo { align-self: center; }
-h1 { text-align: center; font-size: clamp(1.35rem, 1.2vw + 1rem, 1.7rem); }
-.sub { text-align: center; margin-top: -6px; font-size: .95rem; }
+h1 { font-size: clamp(1.5rem, 1vw + 1.15rem, 1.85rem); letter-spacing: -.02em; line-height: 1.2; }
+.sub { margin-top: -8px; font-size: .95rem; }
+.auth-card :deep(.switch) { text-align: left; padding-top: 16px; border-top: 1px solid var(--border); }
 @media (max-width: 400px) {
-  .auth-card { gap: 12px; border-radius: 18px; }
-  .logo :deep(.brand-logo) { width: 42px; height: 42px; }
   .sub { font-size: .9rem; }
 }
 </style>

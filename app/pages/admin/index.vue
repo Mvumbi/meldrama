@@ -21,6 +21,7 @@ interface Overview {
   top_series: TopSeries[]
   revenue_by_series: SeriesRevenue[]
   recent_transactions: Tx[]
+  todo?: { key: string; level: 'danger' | 'warning' | 'info'; count: number; label: string; link: string }[]
 }
 
 const api = useApi()
@@ -34,14 +35,14 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    data.value = await api<Overview>('admin/overview', { query: { days: days.value } })
+    data.value = await api<Overview>('admin/overview', { query: { ...admin.periodQuery.value } })
   } catch (e) {
     error.value = (e as Error).message
   } finally {
     loading.value = false
   }
 }
-watch(days, load)
+watch(admin.periodQuery, load)
 onMounted(load)
 
 const canSales = computed(() => admin.can('transactions.view'))
@@ -69,6 +70,15 @@ const periodLabel = computed(() => {
     <StateMessage v-if="error" icon="info" :title="error" action="Réessayer" @action="load" />
 
     <template v-else-if="k">
+      <!-- À traiter : ce qui demande une action de l'équipe -->
+      <section v-if="data!.todo?.length" class="todo" aria-label="À traiter">
+        <p class="todo-title"><AppIcon name="bell" :size="16" /> À traiter</p>
+        <NuxtLink v-for="t in data!.todo" :key="t.key" :to="t.link" class="todo-item" :class="t.level">
+          <b>{{ num(t.count) }}</b> {{ t.label }}
+          <AppIcon name="chevron-right" :size="15" />
+        </NuxtLink>
+      </section>
+
       <!-- Chiffres clés -->
       <section class="adm-kpis" aria-label="Chiffres clés">
         <AdminKpi
@@ -166,16 +176,16 @@ const periodLabel = computed(() => {
           <NuxtLink to="/admin/transactions">Voir tout</NuxtLink>
         </div>
         <div v-if="data!.recent_transactions.length" class="adm-table-wrap">
-          <table class="adm-table">
+          <table class="adm-table cards">
             <thead><tr><th>Date</th><th>Client</th><th>Offre</th><th>Moyen</th><th class="num">Montant</th><th>Statut</th></tr></thead>
             <tbody>
               <tr v-for="t in data!.recent_transactions" :key="t.id">
-                <td class="nowrap">{{ dateTime(t.created_at) }}</td>
-                <td class="clip">{{ t.user.name || t.user.email }}<small v-if="t.user.name" class="adm-sub">{{ t.user.email }}</small></td>
-                <td>{{ t.plan }}<small v-if="t.series" class="adm-sub">{{ t.series.title }}</small></td>
-                <td>{{ t.method_label }}<small v-if="t.operator" class="adm-sub">{{ t.operator }}</small></td>
-                <td class="num"><b>{{ money(t.amount, t.currency) }}</b></td>
-                <td><AdminStatus :status="t.status" /></td>
+                <td data-label="Date" class="nowrap">{{ dateTime(t.created_at) }}</td>
+                <td class="cell-main clip">{{ t.user.name || t.user.email }}<small v-if="t.user.name" class="adm-sub">{{ t.user.email }}</small></td>
+                <td data-label="Offre">{{ t.plan }}<small v-if="t.series" class="adm-sub">{{ t.series.title }}</small></td>
+                <td data-label="Moyen">{{ t.method_label }}<small v-if="t.operator" class="adm-sub">{{ t.operator }}</small></td>
+                <td data-label="Montant" class="cell-amount num"><b>{{ money(t.amount, t.currency) }}</b></td>
+                <td data-label="Statut"><AdminStatus :status="t.status" /></td>
               </tr>
             </tbody>
           </table>
@@ -192,6 +202,23 @@ const periodLabel = computed(() => {
 
 <style scoped>
 .period-txt { font-size: .88rem; }
+.todo {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+}
+.todo-title { display: inline-flex; align-items: center; gap: 6px; font-size: .84rem; font-weight: 750; margin-right: 4px; }
+.todo-item {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 8px 0 12px; border-radius: 999px;
+  font-size: .82rem; font-weight: 600; color: var(--text); background: var(--surface-2); border: 1px solid transparent;
+}
+.todo-item b { font-weight: 800; }
+.todo-item.danger { background: rgba(224, 38, 43, .1); color: var(--primary); }
+.todo-item.warning { background: rgba(210, 140, 0, .12); color: #b7791f; }
+.todo-item:hover { border-color: currentColor; }
+@media (max-width: 760px) {
+  .todo { flex-direction: column; align-items: stretch; }
+  .todo-item { justify-content: space-between; border-radius: 10px; min-height: 40px; }
+}
 .nowrap { white-space: nowrap; }
 .rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .rank li { display: flex; align-items: center; gap: 12px; min-width: 0; }

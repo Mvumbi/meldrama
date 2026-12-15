@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { PaymentResult } from '~/utils/types'
 
-// Retour de la page sécurisée GeniusPay : on demande au serveur (seule source de vérité) où en est le paiement.
+// Retour de la page sécurisée Monerails : on demande au serveur (seule source de vérité) où en est le paiement.
 const api = useApi()
 const auth = useAuth()
 const state = ref<'checking' | 'success' | 'failed' | 'timeout' | 'none'>('checking')

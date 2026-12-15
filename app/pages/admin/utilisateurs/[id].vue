@@ -113,15 +113,15 @@ const isTeam = computed(() => Boolean(user.value?.role))
       <section v-if="admin.can('transactions.view')" class="adm-card adm-section">
         <div class="adm-card-head"><h2>Transactions</h2><p>20 plus récentes</p></div>
         <div v-if="user.transactions.length" class="adm-table-wrap">
-          <table class="adm-table">
+          <table class="adm-table cards">
             <thead><tr><th>Date</th><th>Offre</th><th>Moyen</th><th class="num">Montant</th><th>Statut</th></tr></thead>
             <tbody>
               <tr v-for="t in user.transactions" :key="t.id">
-                <td>{{ dateTime(t.created_at) }}</td>
-                <td>{{ t.plan }}<small v-if="t.series" class="adm-sub">{{ t.series.title }}</small></td>
-                <td>{{ t.method_label }}<small v-if="t.operator" class="adm-sub">{{ t.operator }}</small></td>
-                <td class="num"><b>{{ money(t.amount, t.currency) }}</b></td>
-                <td><AdminStatus :status="t.status" :label="t.status_label" /></td>
+                <td data-label="Date">{{ dateTime(t.created_at) }}</td>
+                <td data-label="Offre">{{ t.plan }}<small v-if="t.series" class="adm-sub">{{ t.series.title }}</small></td>
+                <td data-label="Moyen">{{ t.method_label }}<small v-if="t.operator" class="adm-sub">{{ t.operator }}</small></td>
+                <td data-label="Montant" class="cell-amount num"><b>{{ money(t.amount, t.currency) }}</b></td>
+                <td data-label="Statut"><AdminStatus :status="t.status" :label="t.status_label" /></td>
               </tr>
             </tbody>
           </table>

@@ -1,6 +1,6 @@
 /**
  * Au chargement : session (via cookies httpOnly), puis vérification d'un paiement laissé en
- * attente (retour de la page sécurisée GeniusPay, onglet fermé ou rechargé entre-temps).
+ * attente (retour de la page sécurisée Monerails, onglet fermé ou rechargé entre-temps).
  */
 export default defineNuxtPlugin((nuxtApp) => {
   const auth = useAuth()

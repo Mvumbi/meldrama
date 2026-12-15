@@ -64,6 +64,11 @@ const genre = computed(() => props.series.categories[0])
   .ep-word { display: none; }
   .ep-short { display: inline; }
 }
+/* Très étroite (3 affiches par ligne sur téléphone) : vues masquées, texte compact. */
+@container (max-width: 130px) {
+  .views { display: none; }
+  .dot-play { width: 15px; height: 15px; }
+}
 .dot-play { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .92); color: #111; }
 .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, .25); }
 .progress i { display: block; height: 100%; background: var(--brand-gradient); }
@@ -73,13 +78,20 @@ const genre = computed(() => props.series.categories[0])
   box-shadow: 0 10px 30px rgba(224, 38, 43, .5);
 }
 .title {
-  margin-top: 12px; font-weight: 650; font-size: 1.02rem; line-height: 1.3;
+  margin-top: 8px; font-weight: 650; font-size: .92rem; line-height: 1.3;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   min-height: calc(1.3em * 2);
 }
 .genre {
-  display: inline-block; margin-top: 8px; padding: 3px 11px; border-radius: 999px; font-size: .8rem; font-weight: 600;
+  display: inline-block; max-width: 100%; margin-top: 6px; padding: 2px 9px; border-radius: 999px; font-size: .74rem; font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   color: var(--muted); background: var(--surface-2); border: 1px solid var(--border);
+}
+@media (max-width: 480px) {
+  .poster { border-radius: 10px; box-shadow: 0 4px 12px rgba(0, 0, 0, .14); }
+  .title { font-size: .84rem; margin-top: 6px; }
+  .corner { top: 6px; left: 6px; }
+  .corner :deep(.badge), .badge.corner { height: 1.3rem; padding: 0 .4rem; font-size: .62rem; }
 }
 @media (hover: hover) {
   .card-link:hover .poster img { transform: scale(1.07); }

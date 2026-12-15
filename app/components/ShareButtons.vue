@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { siFacebook, siTelegram, siWhatsapp, siX } from 'simple-icons'
 import type { SeriesSummary } from '~/utils/types'
 
 // Partage d'un lien vers la série (jamais la vidéo elle-même).
@@ -13,11 +14,12 @@ const targets = computed(() => {
   const u = encodeURIComponent(url.value)
   const t = encodeURIComponent(text.value)
   return [
-    { key: 'whatsapp', label: 'WhatsApp', icon: 'chat', color: '#25D366', href: `https://wa.me/?text=${t}%20${u}` },
-    { key: 'facebook', label: 'Facebook', icon: 'share', color: '#1877F2', href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
-    { key: 'x', label: 'X', icon: 'send', color: '#111111', href: `https://x.com/intent/post?text=${t}&url=${u}` },
-    { key: 'telegram', label: 'Telegram', icon: 'send', color: '#229ED9', href: `https://t.me/share/url?url=${u}&text=${t}` },
-    { key: 'mail', label: 'E-mail', icon: 'mail', color: '#6B7280', href: `mailto:?subject=${encodeURIComponent(props.series.title)}&body=${t}%0A${u}` },
+    // Logos officiels des marques (bibliothèque Simple Icons, libre de droits), couleurs de chaque marque.
+    { key: 'whatsapp', label: 'WhatsApp', logo: siWhatsapp.path, color: `#${siWhatsapp.hex}`, href: `https://wa.me/?text=${t}%20${u}` },
+    { key: 'facebook', label: 'Facebook', logo: siFacebook.path, color: `#${siFacebook.hex}`, href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
+    { key: 'x', label: 'X', logo: siX.path, color: '#000000', href: `https://x.com/intent/post?text=${t}&url=${u}` },
+    { key: 'telegram', label: 'Telegram', logo: siTelegram.path, color: `#${siTelegram.hex}`, href: `https://t.me/share/url?url=${u}&text=${t}` },
+    { key: 'mail', label: 'E-mail', logo: '', color: '#6B7280', href: `mailto:?subject=${encodeURIComponent(props.series.title)}&body=${t}%0A${u}` },
   ]
 })
 
@@ -48,7 +50,10 @@ async function nativeShare() {
       class="target"
       :aria-label="`Partager sur ${t.label}`"
     >
-      <span class="circle" :style="{ background: t.color }"><AppIcon :name="t.icon" :size="20" /></span>
+      <span class="circle" :class="t.key" :style="{ background: t.color }">
+        <svg v-if="t.logo" class="brand" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path :d="t.logo" /></svg>
+        <AppIcon v-else name="mail" :size="20" />
+      </span>
       <span class="label">{{ t.label }}</span>
     </a>
     <button type="button" class="target" @click="copy">
@@ -65,9 +70,11 @@ async function nativeShare() {
 <style scoped>
 .share { display: flex; flex-wrap: wrap; gap: 14px; padding-bottom: 4px; }
 .target { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; cursor: pointer; padding: 0; flex-shrink: 0; }
-.circle { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: #fff; transition: transform .18s var(--ease); }
+.circle { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: #fff; transition: transform .18s var(--ease); }
+.brand { width: 22px; height: 22px; fill: currentColor; }
+.circle.x { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
 .circle.neutral { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
 .target:hover .circle { transform: translateY(-2px); }
 .label { font-size: .75rem; font-weight: 600; color: var(--muted); }
-@media (max-width: 420px) { .share { gap: 10px 12px; } .circle { width: 46px; height: 46px; } }
+@media (max-width: 420px) { .share { gap: 10px 8px; } .target { width: 48px; } .circle { width: 42px; height: 42px; } .brand { width: 20px; height: 20px; } .label { font-size: .68rem; } }
 </style>

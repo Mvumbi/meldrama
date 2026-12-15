@@ -17,16 +17,21 @@ const mounted = useMounted()
 
 <style scoped>
 .promo {
-  position: relative; display: flex; align-items: center; gap: 18px; padding: 20px 24px; border-radius: 16px; overflow: hidden;
-  background:
-    radial-gradient(circle at 0% 50%, rgba(245, 180, 0, .25), transparent 45%),
-    linear-gradient(110deg, rgba(224, 38, 43, .22), rgba(255, 138, 0, .12) 60%, rgba(245, 180, 0, .1));
-  border: 1px solid rgba(224, 38, 43, .3);
+  position: relative; display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 14px; overflow: hidden;
+  background: linear-gradient(100deg, rgba(224, 38, 43, .1), rgba(255, 138, 0, .06));
+  border: 1px solid rgba(224, 38, 43, .22);
 }
-.gift { width: 56px; height: 56px; border-radius: 14px; display: grid; place-items: center; flex-shrink: 0; background: var(--gold-gradient); color: #1b1200; transform: rotate(-8deg); box-shadow: 0 8px 24px rgba(245, 180, 0, .35); }
+.gift { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; background: var(--gold-gradient); color: #1b1200; }
 .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-.text b { color: var(--primary); font-size: 1.15rem; }
-.text span { color: var(--muted); font-size: .95rem; }
+.text b { color: var(--primary); font-size: 1.02rem; }
+.text span { color: var(--muted); font-size: .88rem; line-height: 1.45; }
 .go { flex-shrink: 0; }
-@media (max-width: 520px) { .go { display: none; } }
+@media (max-width: 520px) {
+  .promo { gap: 12px; padding: 12px 14px; }
+  .gift { width: 38px; height: 38px; border-radius: 10px; }
+  .gift :deep(svg) { width: 20px; height: 20px; }
+  .text b { font-size: .95rem; }
+  .text span { font-size: .8rem; }
+  .go { display: none; }
+}
 </style>

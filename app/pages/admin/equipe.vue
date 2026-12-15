@@ -137,15 +137,15 @@ const isMe = (m: Member) => m.user_id === admin.me.value?.id
     <div v-else class="adm-card">
       <div class="adm-card-head"><h2>{{ num(members.length) }} membre{{ members.length > 1 ? 's' : '' }}</h2></div>
       <div v-if="members.length" class="adm-table-wrap">
-        <table class="adm-table">
+        <table class="adm-table cards">
           <thead><tr><th>Personne</th><th>Rôle</th><th>Ajouté</th><th>Dernière connexion</th><th>Accès</th><th /></tr></thead>
           <tbody>
             <tr v-for="m in members" :key="m.user_id">
-              <td class="clip">
+              <td class="cell-main clip">
                 <b>{{ m.full_name || m.email }}</b>
                 <small class="adm-sub">{{ m.full_name ? m.email : '' }}<template v-if="isMe(m)"> (vous)</template></small>
               </td>
-              <td>
+              <td data-label="Rôle" class="cell-wide">
                 <span v-if="m.is_superuser" class="adm-tag info"><AppIcon name="shield" :size="12" /> Super administrateur</span>
                 <select
                   v-else
@@ -158,9 +158,9 @@ const isMe = (m: Member) => m.user_id === admin.me.value?.id
                   <option v-for="r in roles" :key="r.id" :value="r.id">{{ r.name }}</option>
                 </select>
               </td>
-              <td class="nowrap">{{ dateTime(m.added_at, false) }}<small v-if="m.added_by" class="adm-sub">par {{ m.added_by }}</small></td>
-              <td class="nowrap">{{ m.last_login ? dateTime(m.last_login) : 'Jamais' }}</td>
-              <td>
+              <td data-label="Ajouté" class="nowrap">{{ dateTime(m.added_at, false) }}<small v-if="m.added_by" class="adm-sub">par {{ m.added_by }}</small></td>
+              <td data-label="Dernière connexion" class="nowrap">{{ m.last_login ? dateTime(m.last_login) : 'Jamais' }}</td>
+              <td data-label="Accès">
                 <button
                   v-if="!m.is_superuser" type="button" role="switch" class="adm-switch" :aria-checked="m.is_active"
                   :aria-label="m.is_active ? 'Suspendre l’accès' : 'Rétablir l’accès'" :disabled="isMe(m) || busy === m.user_id"
@@ -168,7 +168,7 @@ const isMe = (m: Member) => m.user_id === admin.me.value?.id
                 />
                 <span v-else class="adm-tag good">Toujours</span>
               </td>
-              <td>
+              <td class="cell-corner">
                 <button
                   v-if="!m.is_superuser && !isMe(m)" type="button" class="icon-btn small" :aria-label="`Retirer ${m.email} de l'équipe`"
                   title="Retirer de l'équipe" @click="removing = m"

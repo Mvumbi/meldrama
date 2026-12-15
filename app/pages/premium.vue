@@ -18,7 +18,7 @@ const benefits = [
   { icon: 'play', text: 'Tous les épisodes de toutes les séries' },
   { icon: 'sparkles', text: 'Les nouveautés dès leur sortie' },
   { icon: 'crown', text: 'Sans engagement : tu renouvelles quand tu veux' },
-  { icon: 'lock', text: 'Paiement sécurisé : Mobile Money ou carte bancaire' },
+  { icon: 'lock', text: 'Paiement sécurisé par Mobile Money' },
 ]
 
 function perDay(plan: Plan) {
@@ -44,7 +44,7 @@ useSeoMeta({ title: 'Premium', description: 'Débloque toutes les séries MelDra
 <template>
   <div class="page container narrow">
     <section v-reveal="{ selector: '.r', stagger: 0.08 }" class="hero">
-      <span class="r crown"><AppIcon name="crown" :size="34" /></span>
+      <span class="r crown"><AppIcon name="crown" :size="28" /></span>
       <h1 class="r">MelDrama <span class="gold">Premium</span></h1>
       <p class="r muted">Débloque tous les épisodes de toutes les séries.</p>
     </section>
@@ -69,7 +69,10 @@ useSeoMeta({ title: 'Premium', description: 'Débloque toutes les séries MelDra
         <span v-if="plan.code === best && plans.length > 1" class="badge badge-gold best-badge">Meilleure offre</span>
         <h2>{{ plan.name }}</h2>
         <p class="price">{{ planPrice(plan) }}</p>
-        <p v-if="plan.price_usd" class="local">soit <b>{{ formatPrice(plan.price, plan.currency) }}</b> <span class="faint">(XAF · XOF)</span></p>
+        <p v-if="plan.price_usd" class="local">
+          soit <b>{{ formatPrice(plan.price, plan.currency) }}</b> <span class="faint">(XAF · XOF)</span>
+          <template v-if="plan.local_prices?.CDF"> · <b>{{ formatPrice(plan.local_prices.CDF, 'CDF') }}</b> <span class="faint">(RDC)</span></template>
+        </p>
         <p class="muted">{{ plan.duration_days }} jours · environ {{ perDayLabel(plan) }} / jour</p>
         <button type="button" class="btn btn-block" :class="plan.code === best ? 'btn-primary' : 'btn-ghost'" @click="choose(plan)">
           {{ auth.isSubscribed.value ? 'Prolonger' : 'S’abonner' }}
@@ -77,7 +80,7 @@ useSeoMeta({ title: 'Premium', description: 'Débloque toutes les séries MelDra
       </article>
     </div>
 
-    <p class="secure faint"><AppIcon name="lock" :size="16" /> Prix en dollars ; le paiement est débité en francs CFA (XAF ou XOF, même montant). Paiement traité sur la page sécurisée de nos partenaires, aucune donnée bancaire n’est enregistrée par MelDrama.</p>
+    <p class="secure faint"><AppIcon name="lock" :size="16" /> Prix en dollars ; le paiement Mobile Money est débité dans la monnaie de ton pays (francs CFA, ou francs congolais en RDC), sur la page sécurisée de notre partenaire Monerails.</p>
 
     <PaymentDialog :open="open" :plan="selected" :series-slug="seriesSlug" @close="open = false" />
   </div>
@@ -86,7 +89,7 @@ useSeoMeta({ title: 'Premium', description: 'Débloque toutes les séries MelDra
 <style scoped>
 .narrow { max-width: 980px; }
 .hero { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 0 8px; }
-.crown { width: 70px; height: 70px; border-radius: 50%; display: grid; place-items: center; background: var(--gold-gradient); color: #1b1200; box-shadow: 0 10px 40px rgba(245, 180, 0, .35); }
+.crown { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--gold-gradient); color: #1b1200; box-shadow: 0 6px 18px rgba(245, 180, 0, .25); }
 .gold { background: var(--gold-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .active { display: flex; gap: 12px; padding: 16px; margin-top: 18px; border-color: rgba(63, 185, 80, .4); color: #3fb950; }
 .active p { margin-top: 4px; font-size: .9rem; }

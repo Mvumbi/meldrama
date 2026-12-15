@@ -45,7 +45,7 @@ useSeoMeta({ title: 'Connexion', robots: 'noindex' })
 </script>
 
 <template>
-  <AuthCard title="Bon retour !" subtitle="Connecte-toi pour continuer à regarder.">
+  <AuthCard title="Connexion" subtitle="Connecte-toi pour reprendre tes séries là où tu les as laissées.">
     <form class="stack" novalidate @submit.prevent="submit">
       <div class="field">
         <label for="email">Email</label>
@@ -67,6 +67,6 @@ useSeoMeta({ title: 'Connexion', robots: 'noindex' })
 
 <style scoped>
 .forgot { align-self: flex-end; font-size: .85rem; font-weight: 600; color: var(--muted); }
-.switch { text-align: center; font-size: .92rem; }
+.switch { font-size: .92rem; }
 .switch a { color: var(--primary); font-weight: 700; }
 </style>

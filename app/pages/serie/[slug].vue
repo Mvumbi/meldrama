@@ -157,7 +157,7 @@ useHead({
             @click="openEpisode(ep)"
           >
             {{ ep.number }}
-            <AppIcon v-if="ep.is_locked" name="lock" :size="12" class="lock" />
+            <AppIcon v-if="ep.is_locked" name="lock" :size="10" class="lock" />
             <span v-else-if="ep.is_free" class="free">Gratuit</span>
           </button>
         </div>
@@ -180,10 +180,10 @@ useHead({
 .backdrop img { width: 100%; height: 100%; object-fit: cover; filter: blur(2px); transform: scale(1.04); opacity: .55; }
 .backdrop::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--bg) 4%, color-mix(in srgb, var(--bg) 55%, transparent) 60%, color-mix(in srgb, var(--bg) 35%, transparent)); }
 .hero-inner { display: grid; grid-template-columns: 1fr; gap: 22px; align-items: end; }
-.poster { width: min(46vw, 220px); aspect-ratio: 2 / 3; border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow); background: var(--surface-2); }
+.poster { width: min(38vw, 170px); aspect-ratio: 2 / 3; border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow); background: var(--surface-2); }
 .poster img { width: 100%; height: 100%; object-fit: cover; }
 .info { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.tag { padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 80%, transparent); border: 1px solid var(--border); font-size: .88rem; font-weight: 650; }
+.tag { padding: 4px 11px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 80%, transparent); border: 1px solid var(--border); font-size: .8rem; font-weight: 650; }
 .meta { font-weight: 600; }
 .eye { display: inline; vertical-align: -2px; }
 .actions { gap: 10px; }
@@ -193,20 +193,21 @@ useHead({
 .more { align-self: flex-start; background: none; border: 0; padding: 0; font-weight: 700; color: var(--text); cursor: pointer; }
 .content { padding-bottom: calc(var(--bottom-nav-h) + 24px); }
 .ranges { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 14px; scrollbar-width: none; }
-.episodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 12px; }
+.episodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; }
+@media (min-width: 760px) { .episodes { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 10px; } }
 .episode {
-  position: relative; aspect-ratio: 1; border-radius: 14px; border: 1px solid var(--border); background: var(--surface);
-  font-weight: 800; font-size: 1rem; cursor: pointer; transition: transform .15s var(--ease), border-color .15s;
+  position: relative; aspect-ratio: 1; border-radius: 12px; border: 1px solid var(--border); background: var(--surface);
+  font-weight: 800; font-size: .92rem; cursor: pointer; transition: transform .15s var(--ease), border-color .15s;
 }
 .episode:hover { transform: translateY(-2px); border-color: var(--primary); }
 .episode.locked { color: var(--faint); }
 .episode.current { background: var(--brand-gradient); color: #fff; border-color: transparent; }
-.lock { position: absolute; top: 6px; right: 6px; color: var(--gold); }
+.lock { position: absolute; top: 4px; right: 4px; color: var(--gold); }
 .free { position: absolute; left: 0; right: 0; bottom: 5px; font-size: .58rem; font-weight: 800; color: #3fb950; text-transform: uppercase; }
 @media (min-width: 760px) {
   .hero { padding-top: calc(var(--header-h) + 48px); }
   .hero-inner { grid-template-columns: auto 1fr; gap: 36px; }
-  .poster { width: 280px; }
+  .poster { width: 240px; }
 }
 @media (min-width: 900px) { .content { padding-bottom: 32px; } }
 </style>

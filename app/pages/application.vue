@@ -24,7 +24,7 @@ const features = [
   { icon: 'play', title: 'Les épisodes s’enchaînent', text: 'À la fin d’un épisode, le suivant démarre tout seul. Impossible de décrocher.' },
   { icon: 'refresh', title: 'Reprends où tu t’es arrêté', text: 'L’application se souvient de ton dernier épisode pour chaque série.' },
   { icon: 'fwd10', title: 'Tu gardes le contrôle', text: 'Pause, avance ou recule de 10 secondes, coupe le son, tourne l’écran.' },
-  { icon: 'card', title: 'Mobile Money ou carte', text: 'Abonne-toi en quelques secondes, sur la page sécurisée de nos partenaires de paiement.' },
+  { icon: 'card', title: 'Mobile Money', text: 'Abonne-toi en quelques secondes avec ton Mobile Money, sur la page sécurisée de notre partenaire de paiement.' },
   { icon: 'user', title: 'Un seul compte', text: 'Le même compte et le même abonnement sur le site et sur l’application.' },
 ]
 
@@ -38,7 +38,7 @@ const faq = [
   { q: 'L’application est-elle gratuite ?', a: `Oui, le téléchargement est gratuit et les ${free} premiers épisodes de chaque série sont offerts. L’abonnement Premium débloque tous les épisodes.` },
   { q: 'Mon abonnement fonctionne-t-il sur l’application ?', a: 'Oui. Connecte-toi avec le même compte : ton abonnement est reconnu partout, sur le site comme sur l’application.' },
   { q: 'Sur quels téléphones puis-je l’installer ?', a: 'Sur les téléphones Android (Google Play) et sur iPhone et iPad (App Store).' },
-  { q: 'Comment payer l’abonnement ?', a: 'Par Mobile Money ou par carte bancaire, sur la page sécurisée de nos partenaires. MelDrama n’enregistre aucune donnée bancaire.' },
+  { q: 'Comment payer l’abonnement ?', a: 'Par Mobile Money (MTN, Orange, Airtel, Moov, Wave…), sur la page sécurisée de notre partenaire Monerails. MelDrama ne voit jamais ton code secret.' },
 ]
 
 const phone = ref<HTMLElement | null>(null)

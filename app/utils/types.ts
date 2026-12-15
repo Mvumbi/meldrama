@@ -62,7 +62,7 @@ export interface Plan {
   /** Prix affiché, en dollars */
   price_usd?: number
   display_currency?: string
-  local_prices?: { XAF: number; XOF: number }
+  local_prices?: { XAF: number; XOF: number; CDF?: number }
 }
 
 export interface Playback { episode_id: number; series_slug: string; number: number; duration_seconds: number; hls_url: string; view_token?: string }

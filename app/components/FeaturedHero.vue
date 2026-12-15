@@ -62,25 +62,25 @@ const side = computed(() => props.items.slice(1, 3))
   .big .synopsis { -webkit-line-clamp: 3; font-size: .86rem; }
   .big .tags, .big .spacer, .big .kicker { display: none; }
   .big .cta { min-height: 38px; padding: 0 14px; font-size: .85rem; }
-  .big-title { font-size: 1.25rem; }
+  .big-title { font-size: 1.12rem; }
   .corner { top: 8px; left: 8px; }
 }
 .kicker { display: inline-flex; align-items: center; gap: 6px; color: var(--gold); font-weight: 800; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; }
-.big-title { font-size: clamp(1.45rem, 1.6vw + 1rem, 2.4rem); font-weight: 850; color: var(--primary); line-height: 1.15; }
-.count { font-weight: 650; font-size: .98rem; }
-.synopsis { color: var(--muted); font-size: 1.02rem; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.big-title { font-size: clamp(1.3rem, 1.2vw + .95rem, 2rem); font-weight: 850; color: var(--primary); line-height: 1.15; }
+.count { font-weight: 650; font-size: .9rem; }
+.synopsis { color: var(--muted); font-size: .94rem; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 .spacer { flex: 1; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .tag { padding: 5px 12px; border-radius: 999px; font-size: .82rem; font-weight: 600; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); }
 .cta { align-self: flex-start; margin-top: 6px; }
 .cta-short { display: none; }
-.glow { position: absolute; z-index: -1; right: -120px; top: -120px; width: 360px; height: 360px; border-radius: 50%; background: radial-gradient(circle, rgba(224, 38, 43, .22), transparent 70%); }
+.glow { display: none; position: absolute; z-index: -1; right: -120px; top: -120px; width: 360px; height: 360px; border-radius: 50%; background: radial-gradient(circle, rgba(224, 38, 43, .22), transparent 70%); }
 .side { display: grid; gap: 18px; }
-.small { grid-template-columns: 128px minmax(0, 1fr); }
+.small { grid-template-columns: 116px minmax(0, 1fr); }
 .small-poster { aspect-ratio: 3 / 4; overflow: hidden; }
 .small-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.small-body h3 { font-size: 1.2rem; font-weight: 750; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.small-syn { -webkit-line-clamp: 3; font-size: .95rem; }
+.small-body h3 { font-size: 1.05rem; font-weight: 750; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.small-syn { -webkit-line-clamp: 3; font-size: .86rem; }
 /* Téléphones étroits : affiche plus petite, textes et bouton plus compacts. */
 @media (max-width: 420px) {
   .featured, .side { gap: 14px; }

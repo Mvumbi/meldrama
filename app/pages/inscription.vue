@@ -39,7 +39,7 @@ useSeoMeta({ title: 'Créer un compte', robots: 'noindex' })
 </script>
 
 <template>
-  <AuthCard title="Crée ton compte" subtitle="Gratuit. Abonne-toi seulement si tu veux tout débloquer.">
+  <AuthCard title="Créer un compte" subtitle="L’inscription est gratuite. L’abonnement est facultatif.">
     <form class="stack" novalidate @submit.prevent="submit">
       <div class="field">
         <label for="name">Nom (facultatif)</label>
@@ -74,6 +74,6 @@ useSeoMeta({ title: 'Créer un compte', robots: 'noindex' })
 .checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: .82rem; color: var(--faint); }
 .checks li { display: flex; align-items: center; gap: 6px; }
 .checks li.ok { color: #3fb950; }
-.switch { text-align: center; font-size: .92rem; }
+.switch { font-size: .92rem; }
 .switch a { color: var(--primary); font-weight: 700; }
 </style>
