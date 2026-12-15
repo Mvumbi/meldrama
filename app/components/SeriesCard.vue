@@ -89,7 +89,7 @@ const genre = computed(() => props.series.categories[0])
 }
 @media (max-width: 480px) {
   .poster { border-radius: 10px; box-shadow: 0 4px 12px rgba(0, 0, 0, .14); }
-  .title { font-size: .84rem; margin-top: 6px; }
+  .title { font-size: .92rem; margin-top: 7px; }
   .corner { top: 6px; left: 6px; }
   .corner :deep(.badge), .badge.corner { height: 1.3rem; padding: 0 .4rem; font-size: .62rem; }
 }
