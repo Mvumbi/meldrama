@@ -29,6 +29,11 @@ const lastCode = ref('')
 const cardEnabled = ref(false)
 const cardBrands = ref<CardBrand[]>([])
 const cardBrand = ref('')
+// Nom du titulaire, tel qu'écrit sur la carte (prérempli avec le nom du compte, modifiable).
+const holder = reactive({ first: '', last: '' })
+const auth = useAuth()
+const NAME_RE = /^[\p{L}][\p{L} '’.-]{0,59}$/u
+const holderValid = computed(() => NAME_RE.test(holder.first.trim()) && NAME_RE.test(holder.last.trim()))
 // Vrais logos des marques (Simple Icons, licence CC0), jamais d'imitation.
 const BRAND_LOGOS: Record<string, { path: string; hex: string }> = {
   VISA: { path: siVisa.path, hex: `#${siVisa.hex}` },
@@ -49,6 +54,11 @@ async function start() {
     cardEnabled.value = Boolean(data.card && data.card_providers?.length)
     cardBrands.value = data.card_providers || []
     cardBrand.value = ''
+    if (!holder.first && !holder.last) {
+      const parts = (auth.user.value?.full_name || '').trim().split(/\s+/).filter(Boolean)
+      holder.first = parts[0] || ''
+      holder.last = parts.slice(1).join(' ')
+    }
     lastCode.value = localStorage.getItem(LAST_COUNTRY) || ''
     step.value = cardEnabled.value ? 'method' : 'country'
   } catch (e) {
@@ -87,6 +97,7 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
   if (busy.value || !props.plan) return
   if (kind === 'mobile_money' && !country.value) return
   if (kind === 'card' && !cardBrand.value) { error.value = 'Choisis le type de ta carte.'; return }
+  if (kind === 'card' && !holderValid.value) { error.value = 'Saisis le prénom et le nom exactement comme sur ta carte.'; return }
   error.value = ''
   busy.value = true
   try {
@@ -98,6 +109,8 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
     }
     if (kind === 'card') {
       body.card_provider = cardBrand.value
+      body.card_first_name = holder.first.trim().replace(/\s+/g, ' ')
+      body.card_last_name = holder.last.trim().replace(/\s+/g, ' ')
       if (lastCode.value) body.country = lastCode.value
     } else {
       body.country = country.value!.code
@@ -164,6 +177,17 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
           <span>{{ b.name }}</span>
         </button>
       </div>
+      <p class="label">Titulaire de la carte</p>
+      <div class="holder">
+        <div class="field">
+          <label for="card-first">Prénom</label>
+          <input id="card-first" v-model="holder.first" class="input" autocomplete="cc-given-name" maxlength="60" placeholder="Comme sur la carte">
+        </div>
+        <div class="field">
+          <label for="card-last">Nom</label>
+          <input id="card-last" v-model="holder.last" class="input" autocomplete="cc-family-name" maxlength="60" placeholder="Comme sur la carte">
+        </div>
+      </div>
       <div v-if="usd" class="total">
         <span>Montant débité</span>
         <b>{{ formatUsd(usd) }}</b>
@@ -174,7 +198,7 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
         MelDrama ne voit ni ne garde jamais ton numéro de carte. Ta banque peut ajouter des frais de change.
       </p>
       <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
-      <button type="button" class="btn btn-primary btn-block" :disabled="busy || !cardBrand" @click="pay('card')">
+      <button type="button" class="btn btn-primary btn-block" :disabled="busy || !cardBrand || !holderValid" @click="pay('card')">
         <span v-if="busy" class="spinner small" /> <AppIcon v-else name="lock" :size="18" />
         Payer {{ usd ? formatUsd(usd) : '' }} par carte
       </button>
@@ -287,6 +311,8 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
 }
 .brand-tile svg { width: 34px; height: 34px; fill: currentColor; }
 .brand-tile.active { border: 2px solid var(--primary); background: rgba(224, 38, 43, .06); }
+.holder { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 380px) { .holder { grid-template-columns: 1fr; } }
 .inline-link { background: none; border: 0; padding: 0; color: var(--primary); font: inherit; font-weight: 700; cursor: pointer; }
 .spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--primary); animation: spin .8s linear infinite; display: inline-block; }
 .spinner.small { width: 18px; height: 18px; border-width: 2px; border-top-color: #fff; }
