@@ -5,7 +5,8 @@ import type { PaymentCountry, PaymentResult, Plan } from '~/utils/types'
 /**
  * Paiement en deux moyens :
  * - Carte bancaire (tous les pays) : type de carte → montant en dollars → page sécurisée MaishaPay.
- * - Mobile Money : pays → montant dans la devise du pays → page sécurisée Monerails.
+ * - Mobile Money : pays → montant débité → page sécurisée du partenaire (GeniusPay) : choix de l'opérateur,
+ *   numéro et validation sur le téléphone.
  * Le montant est fixé par le serveur ; l'accès n'est ouvert qu'après confirmation par le prestataire.
  * MelDrama ne voit jamais le numéro de carte ni le code secret Mobile Money.
  */
@@ -32,6 +33,9 @@ const cardBrands = ref<CardBrand[]>([])
 const cardDetails = ref(false)
 const cardProvider = ref('')
 const cardCurrency = ref('USD')
+// Devise débitée en Mobile Money : fixe avec GeniusPay (XOF), sinon celle du pays choisi.
+const mmCurrency = ref('')
+const mmProvider = ref('')
 // Cartes acceptées affichées quand le prestataire ne fournit pas sa liste (vrais logos, jamais d'imitation).
 const DEFAULT_BRANDS: CardBrand[] = [{ code: 'VISA', name: 'Visa' }, { code: 'MASTERCARD', name: 'Mastercard' }]
 const shownBrands = computed(() => (cardBrands.value.length ? cardBrands.value : DEFAULT_BRANDS))
@@ -59,7 +63,10 @@ async function start() {
     const data = await api<{
       countries: PaymentCountry[]; card?: boolean; card_providers?: CardBrand[]
       card_details_required?: boolean; card_provider?: string; card_currency?: string
+      provider?: string; mobile_money_currency?: string | null
     }>('payments/countries')
+    mmCurrency.value = (data.mobile_money_currency || '').toUpperCase()
+    mmProvider.value = data.provider || ''
     countries.value = data.countries
     cardDetails.value = Boolean(data.card_details_required)
     cardProvider.value = data.card_provider || ''
@@ -91,9 +98,10 @@ const amount = computed(() => {
   const plan = props.plan
   const c = country.value
   if (!plan || !c) return null
-  const value = plan.local_prices?.[c.currency as keyof NonNullable<Plan['local_prices']>]
-  if (value) return { value, currency: c.currency }
-  return c.currency === 'XAF' || c.currency === 'XOF' ? { value: plan.price, currency: c.currency } : null
+  const currency = mmCurrency.value || c.currency
+  const value = plan.local_prices?.[currency as keyof NonNullable<Plan['local_prices']>]
+  if (value) return { value, currency }
+  return currency === 'XAF' || currency === 'XOF' ? { value: plan.price, currency } : null
 })
 
 function chooseCountry(c: PaymentCountry) {
@@ -145,7 +153,7 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
     const returnTo = props.seriesSlug ? `/serie/${props.seriesSlug}` : route.fullPath
     savePendingPayment(result.id, returnTo)
     step.value = 'redirect'
-    // On quitte MelDrama pour la page de paiement sécurisée (MaishaPay ou Monerails).
+    // On quitte MelDrama pour la page de paiement sécurisée du partenaire.
     window.location.assign(result.redirect_url)
   } catch (e) {
     error.value = (e as ApiError).message
@@ -279,9 +287,12 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
         <span>Montant débité</span>
         <b>{{ formatPrice(amount.value, amount.currency) }}</b>
       </div>
+      <p v-if="amount && amount.currency !== country.currency && !['XAF', 'XOF'].includes(country.currency)" class="muted small-note">
+        Montant fixé en francs CFA ; ton opérateur peut le convertir dans ta monnaie ({{ country.currency }}).
+      </p>
       <p class="secure muted">
         <AppIcon name="lock" :size="16" />
-        Tu choisiras ton opérateur et valideras le paiement sur ton téléphone, depuis la page sécurisée de notre partenaire Monerails.
+        Tu choisiras ton opérateur et valideras le paiement sur ton téléphone, depuis la page sécurisée de notre partenaire {{ mmProvider === 'monerails' ? 'Monerails' : 'GeniusPay' }}.
         MelDrama ne voit jamais ton code secret.
       </p>
       <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>

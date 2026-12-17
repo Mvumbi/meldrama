@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { PaymentResult } from '~/utils/types'
 
-// Retour de la page sécurisée (Monerails ou MaishaPay) : on demande au serveur (seule source de vérité) où en est le paiement.
+// Retour de la page sécurisée du partenaire de paiement : on demande au serveur (seule source de vérité) où en est le paiement.
 const api = useApi()
 const route = useRoute()
 const auth = useAuth()
