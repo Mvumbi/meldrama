@@ -37,10 +37,27 @@ export function useAuth() {
     setUser(data.user)
   }
 
-  async function register(email: string, password: string, fullName: string) {
+  /** Inscription. Renvoie l'adresse à confirmer quand un code a été envoyé par email. */
+  async function register(email: string, password: string, fullName: string, website = '') {
     const api = useApi()
-    const data = await api<{ user: User }>('auth/register', { method: 'POST', body: { email, password, full_name: fullName } })
+    const data = await api<{ user?: User; verification_required?: boolean; email?: string }>(
+      'auth/register', { method: 'POST', body: { email, password, full_name: fullName, website } },
+    )
+    if (data.verification_required) return { verificationRequired: true, email: data.email || email }
+    if (data.user) setUser(data.user)
+    return { verificationRequired: false, email }
+  }
+
+  /** Confirme l'adresse avec le code reçu par email, puis connecte l'utilisateur. */
+  async function verifyEmail(email: string, code: string) {
+    const api = useApi()
+    const data = await api<{ user: User }>('auth/verify', { method: 'POST', body: { email, code } })
     setUser(data.user)
+  }
+
+  async function resendCode(email: string) {
+    const api = useApi()
+    await api('auth/register/resend', { method: 'POST', body: { email } })
   }
 
   async function logout() {
@@ -51,5 +68,5 @@ export function useAuth() {
     }
   }
 
-  return { user, ready, version, isLoggedIn, isSubscribed, refresh, login, register, logout, setUser }
+  return { user, ready, version, isLoggedIn, isSubscribed, refresh, login, register, verifyEmail, resendCode, logout, setUser }
 }

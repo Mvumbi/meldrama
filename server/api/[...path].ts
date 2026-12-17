@@ -19,6 +19,8 @@ const RULES: Array<{ method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; pattern: RegEx
   { method: 'GET', pattern: /^auth\/me\/$/ },
   { method: 'PATCH', pattern: /^auth\/me\/$/ },
   { method: 'POST', pattern: /^auth\/password\/reset\/(verify\/|confirm\/)?$/ },
+  // Renvoi du code de confirmation de l'adresse email (réponse toujours identique)
+  { method: 'POST', pattern: /^auth\/register\/resend\/$/ },
   // Tableau de bord d'administration (chaque route vérifie aussi les permissions côté Django)
   { method: 'GET', pattern: /^admin\/(me|permissions|overview|audience|series|transactions|users|roles|staff|audit|notifications)\/$/ },
   { method: 'POST', pattern: /^admin\/notifications\/$/ },
@@ -42,7 +44,7 @@ const RULES: Array<{ method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; pattern: RegEx
 const ALLOWED_QUERY = new Set([
   'page', 'page_size', 'search', 'category', 'watched', 'liked',
   // Filtres du tableau de bord
-  'days', 'start', 'end', 'status', 'method', 'country', 'currency', 'series', 'ordering', 'filter', 'action',
+  'days', 'start', 'end', 'status', 'method', 'country', 'currency', 'series', 'ordering', 'filter', 'action', 'joined_days',
 ])
 
 export default defineEventHandler(async (event) => {

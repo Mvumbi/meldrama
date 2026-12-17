@@ -7,6 +7,7 @@ definePageMeta({ layout: 'admin', middleware: 'admin', permission: 'users.view' 
 interface UserRow {
   id: number; email: string; full_name: string; phone: string; date_joined: string; last_login: string | null
   is_active: boolean; is_subscribed: boolean; purchases: number; country_code: string; city: string
+  email_verified?: boolean
   device_type: string; role: string
 }
 
@@ -63,6 +64,7 @@ onMounted(load)
         <option value="staff">Équipe</option>
         <option value="buyers">Ont déjà acheté</option>
         <option value="never_bought">N'ont jamais acheté</option>
+        <option value="unverified">Email non confirmé</option>
       </select>
       <select v-model="joined" class="adm-input adm-select" aria-label="Date d'inscription">
         <option value="">Toutes les inscriptions</option>
@@ -114,6 +116,7 @@ onMounted(load)
                   <span v-if="!u.is_active" class="adm-tag bad">Désactivé</span>
                   <span v-else-if="u.is_subscribed" class="adm-tag good"><AppIcon name="crown" :size="12" /> Abonné</span>
                   <span v-else class="adm-tag">Gratuit</span>
+                  <span v-if="u.email_verified === false" class="adm-tag wait" title="Inscription jamais confirmée : aucun accès, suppression automatique après 48 h">Email non confirmé</span>
                   <span v-if="u.role" class="adm-tag info"><AppIcon name="shield" :size="12" /> {{ u.role }}</span>
                 </div>
               </td>

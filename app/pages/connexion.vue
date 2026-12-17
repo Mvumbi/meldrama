@@ -29,6 +29,13 @@ async function submit() {
     await navigateTo(redirect.value, { replace: true })
   } catch (e) {
     const err = e as ApiError
+    if (err.code === 'EMAIL_NOT_VERIFIED') {
+      // Mot de passe correct, adresse pas encore confirmée : un code vient d'être envoyé.
+      useState<string>('md-verify-email').value = email.value.trim().toLowerCase()
+      password.value = ''
+      await navigateTo({ path: '/inscription', query: { etape: 'code', ...(route.query.redirect ? { redirect: redirect.value } : {}) } })
+      return
+    }
     error.value = err.message
     if (err.status === 429 && err.retryAfter) {
       lockedUntil.value = Date.now() + err.retryAfter * 1000

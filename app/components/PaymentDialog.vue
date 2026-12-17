@@ -28,6 +28,13 @@ let clientReference = randomReference()
 const lastCode = ref('')
 const cardEnabled = ref(false)
 const cardBrands = ref<CardBrand[]>([])
+// GeniusPay : type de carte et titulaire se saisissent sur sa page ; MaishaPay : demandés ici.
+const cardDetails = ref(false)
+const cardProvider = ref('')
+const cardCurrency = ref('USD')
+// Cartes acceptées affichées quand le prestataire ne fournit pas sa liste (vrais logos, jamais d'imitation).
+const DEFAULT_BRANDS: CardBrand[] = [{ code: 'VISA', name: 'Visa' }, { code: 'MASTERCARD', name: 'Mastercard' }]
+const shownBrands = computed(() => (cardBrands.value.length ? cardBrands.value : DEFAULT_BRANDS))
 const cardBrand = ref('')
 // Nom du titulaire, tel qu'écrit sur la carte (prérempli avec le nom du compte, modifiable).
 const holder = reactive({ first: '', last: '' })
@@ -49,9 +56,15 @@ async function start() {
   busy.value = false
   clientReference = randomReference()
   try {
-    const data = await api<{ countries: PaymentCountry[]; card?: boolean; card_providers?: CardBrand[] }>('payments/countries')
+    const data = await api<{
+      countries: PaymentCountry[]; card?: boolean; card_providers?: CardBrand[]
+      card_details_required?: boolean; card_provider?: string; card_currency?: string
+    }>('payments/countries')
     countries.value = data.countries
-    cardEnabled.value = Boolean(data.card && data.card_providers?.length)
+    cardDetails.value = Boolean(data.card_details_required)
+    cardProvider.value = data.card_provider || ''
+    cardCurrency.value = (data.card_currency || 'USD').toUpperCase()
+    cardEnabled.value = Boolean(data.card && (!cardDetails.value || data.card_providers?.length))
     cardBrands.value = data.card_providers || []
     cardBrand.value = ''
     if (!holder.first && !holder.last) {
@@ -92,12 +105,20 @@ function chooseCountry(c: PaymentCountry) {
 }
 
 const usd = computed(() => props.plan?.price_usd || null)
+// Montant réellement débité par carte : dollars (MaishaPay) ou F CFA (GeniusPay).
+const cardAmount = computed(() => {
+  if (!props.plan) return ''
+  if (cardCurrency.value === 'USD') return usd.value ? formatUsd(usd.value) : ''
+  const local = props.plan.local_prices?.[cardCurrency.value as 'XAF' | 'XOF']
+  return local ? formatPrice(local, cardCurrency.value) : planPrice(props.plan)
+})
+const partnerName = computed(() => (cardProvider.value === 'maishapay' ? 'MaishaPay (CyberSource)' : 'GeniusPay'))
 
 async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
   if (busy.value || !props.plan) return
   if (kind === 'mobile_money' && !country.value) return
-  if (kind === 'card' && !cardBrand.value) { error.value = 'Choisis le type de ta carte.'; return }
-  if (kind === 'card' && !holderValid.value) { error.value = 'Saisis le prénom et le nom exactement comme sur ta carte.'; return }
+  if (kind === 'card' && cardDetails.value && !cardBrand.value) { error.value = 'Choisis le type de ta carte.'; return }
+  if (kind === 'card' && cardDetails.value && !holderValid.value) { error.value = 'Saisis le prénom et le nom exactement comme sur ta carte.'; return }
   error.value = ''
   busy.value = true
   try {
@@ -107,10 +128,12 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
       client_reference: clientReference,
       series: props.seriesSlug || '',
     }
-    if (kind === 'card') {
+    if (kind === 'card' && cardDetails.value) {
       body.card_provider = cardBrand.value
       body.card_first_name = holder.first.trim().replace(/\s+/g, ' ')
       body.card_last_name = holder.last.trim().replace(/\s+/g, ' ')
+    }
+    if (kind === 'card') {
       if (lastCode.value) body.country = lastCode.value
     } else {
       body.country = country.value!.code
@@ -147,12 +170,12 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
         <span class="method-icon"><AppIcon name="card" /></span>
         <span class="grow">
           <b>Carte bancaire</b>
-          <small>Visa, Mastercard, American Express · tous les pays</small>
+          <small>{{ shownBrands.map((b) => b.name).join(', ') }} · tous les pays</small>
           <span class="brands" aria-hidden="true">
-            <svg v-for="b in cardBrands" :key="b.code" viewBox="0 0 24 24" :style="{ color: BRAND_LOGOS[b.code]?.hex }"><path :d="BRAND_LOGOS[b.code]?.path" /></svg>
+            <svg v-for="b in shownBrands" :key="b.code" viewBox="0 0 24 24" :style="{ color: BRAND_LOGOS[b.code]?.hex }"><path :d="BRAND_LOGOS[b.code]?.path" /></svg>
           </span>
         </span>
-        <b v-if="usd" class="price">{{ formatUsd(usd) }}</b>
+        <b v-if="cardAmount" class="price">{{ cardAmount }}</b>
         <AppIcon name="chevron-right" :size="18" />
       </button>
       <button type="button" class="method choice" @click="step = 'country'; error = ''">
@@ -167,6 +190,7 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
 
     <div v-else-if="step === 'card'" class="stack">
       <button type="button" class="link-back" @click="step = 'method'"><AppIcon name="arrow-left" :size="16" /> Moyens de paiement</button>
+      <template v-if="cardDetails">
       <p class="label">Type de carte</p>
       <div class="brand-grid" role="radiogroup" aria-label="Type de carte">
         <button
@@ -188,19 +212,27 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
           <input id="card-last" v-model="holder.last" class="input" autocomplete="cc-family-name" maxlength="60" placeholder="Comme sur la carte">
         </div>
       </div>
-      <div v-if="usd" class="total">
-        <span>Montant débité</span>
-        <b>{{ formatUsd(usd) }}</b>
+      </template>
+      <div v-else class="accepted" aria-label="Cartes acceptées">
+        <span v-for="b in shownBrands" :key="b.code" class="brand-chip">
+          <svg viewBox="0 0 24 24" :style="{ color: BRAND_LOGOS[b.code]?.hex }" aria-hidden="true"><path :d="BRAND_LOGOS[b.code]?.path" /></svg>
+          {{ b.name }}
+        </span>
       </div>
+      <div v-if="cardAmount" class="total">
+        <span>Montant débité</span>
+        <b>{{ cardAmount }}</b>
+      </div>
+      <p v-if="cardCurrency !== 'USD' && usd" class="muted small-note">Prix de l’offre : {{ formatUsd(usd) }}, débité en francs CFA.</p>
       <p class="secure muted">
         <AppIcon name="lock" :size="16" />
-        Tu saisiras ta carte sur la page sécurisée de notre partenaire MaishaPay (CyberSource).
+        Tu saisiras ta carte (numéro, date, code et nom du titulaire) sur la page sécurisée de notre partenaire {{ partnerName }}.
         MelDrama ne voit ni ne garde jamais ton numéro de carte. Ta banque peut ajouter des frais de change.
       </p>
       <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
-      <button type="button" class="btn btn-primary btn-block" :disabled="busy || !cardBrand || !holderValid" @click="pay('card')">
+      <button type="button" class="btn btn-primary btn-block" :disabled="busy || (cardDetails && (!cardBrand || !holderValid))" @click="pay('card')">
         <span v-if="busy" class="spinner small" /> <AppIcon v-else name="lock" :size="18" />
-        Payer {{ usd ? formatUsd(usd) : '' }} par carte
+        Payer {{ cardAmount }} par carte
       </button>
     </div>
 
@@ -311,6 +343,10 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
 }
 .brand-tile svg { width: 34px; height: 34px; fill: currentColor; }
 .brand-tile.active { border: 2px solid var(--primary); background: rgba(224, 38, 43, .06); }
+.accepted { display: flex; flex-wrap: wrap; gap: 8px; }
+.brand-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-soft); font-size: .82rem; font-weight: 650; }
+.brand-chip svg { width: 22px; height: 22px; fill: currentColor; }
+.small-note { font-size: .8rem; margin-top: -6px; }
 .holder { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 380px) { .holder { grid-template-columns: 1fr; } }
 .inline-link { background: none; border: 0; padding: 0; color: var(--primary); font: inherit; font-weight: 700; cursor: pointer; }
