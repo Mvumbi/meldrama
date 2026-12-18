@@ -90,5 +90,9 @@ export interface PaymentResult {
   amount_usd?: number | null
   plan: string
   redirect_url: string | null
+  /** "ussd" : validation sur le téléphone (aucune page à ouvrir) ; "redirect" : page sécurisée du partenaire. */
+  flow?: 'ussd' | 'redirect'
+  phone?: string | null
+  operator?: string | null
   subscription: SubscriptionStatus | null
 }

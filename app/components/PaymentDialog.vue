@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { siAmericanexpress, siMastercard, siVisa } from 'simple-icons'
-import type { PaymentCountry, PaymentResult, Plan } from '~/utils/types'
+import type { PaymentCountry, PaymentOperator, PaymentResult, Plan } from '~/utils/types'
 
 /**
  * Paiement en deux moyens :
  * - Carte bancaire (tous les pays) : type de carte → montant en dollars → page sécurisée MaishaPay.
- * - Mobile Money : pays → montant débité → page sécurisée du partenaire (GeniusPay) : choix de l'opérateur,
- *   numéro et validation sur le téléphone.
+ * - Mobile Money (Reeserva) : pays → opérateur et numéro → demande de paiement envoyée sur le téléphone,
+ *   le client valide avec son code secret, puis la page de retour suit la confirmation.
  * Le montant est fixé par le serveur ; l'accès n'est ouvert qu'après confirmation par le prestataire.
  * MelDrama ne voit jamais le numéro de carte ni le code secret Mobile Money.
  */
@@ -29,13 +29,18 @@ let clientReference = randomReference()
 const lastCode = ref('')
 const cardEnabled = ref(false)
 const cardBrands = ref<CardBrand[]>([])
-// GeniusPay : type de carte et titulaire se saisissent sur sa page ; MaishaPay : demandés ici.
+// MaishaPay : type de carte et titulaire demandés ici, la carte se saisit sur sa page sécurisée.
 const cardDetails = ref(false)
 const cardProvider = ref('')
 const cardCurrency = ref('USD')
-// Devise débitée en Mobile Money : fixe avec GeniusPay (XOF), sinon celle du pays choisi.
+// Devise débitée en Mobile Money (celle du pays si le serveur n'en impose pas une autre).
 const mmCurrency = ref('')
 const mmProvider = ref('')
+// "ussd" : opérateur et numéro saisis ici, validation sur le téléphone ; "redirect" : page du partenaire.
+const mmFlow = ref<'ussd' | 'redirect'>('ussd')
+const operator = ref<PaymentOperator | null>(null)
+const phone = ref('')
+const phoneTouched = ref(false)
 // Cartes acceptées affichées quand le prestataire ne fournit pas sa liste (vrais logos, jamais d'imitation).
 const DEFAULT_BRANDS: CardBrand[] = [{ code: 'VISA', name: 'Visa' }, { code: 'MASTERCARD', name: 'Mastercard' }]
 const shownBrands = computed(() => (cardBrands.value.length ? cardBrands.value : DEFAULT_BRANDS))
@@ -63,10 +68,11 @@ async function start() {
     const data = await api<{
       countries: PaymentCountry[]; card?: boolean; card_providers?: CardBrand[]
       card_details_required?: boolean; card_provider?: string; card_currency?: string
-      provider?: string; mobile_money_currency?: string | null
+      provider?: string; mobile_money_currency?: string | null; mobile_money_flow?: 'ussd' | 'redirect'
     }>('payments/countries')
     mmCurrency.value = (data.mobile_money_currency || '').toUpperCase()
     mmProvider.value = data.provider || ''
+    mmFlow.value = data.mobile_money_flow === 'redirect' ? 'redirect' : 'ussd'
     countries.value = data.countries
     cardDetails.value = Boolean(data.card_details_required)
     cardProvider.value = data.card_provider || ''
@@ -105,6 +111,11 @@ const amount = computed(() => {
 })
 
 function chooseCountry(c: PaymentCountry) {
+  if (country.value?.code !== c.code) {
+    phone.value = ''
+    phoneTouched.value = false
+    operator.value = c.operators.length === 1 ? c.operators[0]! : null
+  }
   country.value = c
   error.value = ''
   localStorage.setItem(LAST_COUNTRY, c.code)
@@ -120,11 +131,48 @@ const cardAmount = computed(() => {
   const local = props.plan.local_prices?.[cardCurrency.value as 'XAF' | 'XOF']
   return local ? formatPrice(local, cardCurrency.value) : planPrice(props.plan)
 })
-const partnerName = computed(() => (cardProvider.value === 'maishapay' ? 'MaishaPay (CyberSource)' : 'GeniusPay'))
+const partnerName = computed(() => (cardProvider.value === 'maishapay' ? 'MaishaPay (CyberSource)' : 'notre partenaire'))
+
+/** Numéro national (sans indicatif ni 0 initial en trop), ou '' s'il est incomplet. */
+const nationalPhone = computed(() => {
+  const c = country.value
+  if (!c) return ''
+  let digits = phone.value.replace(/\D/g, '')
+  const dial = c.dial_code.replace('+', '')
+  if (digits.startsWith(`00${dial}`)) digits = digits.slice(2)
+  if (digits.startsWith(dial) && digits.length === dial.length + c.phone_digits) digits = digits.slice(dial.length)
+  if (digits.length === c.phone_digits + 1 && digits.startsWith('0')) digits = digits.slice(1)
+  return digits.length === c.phone_digits ? digits : ''
+})
+/** Opérateur reconnu d'après le début du numéro (préfixes fournis par le serveur). */
+const detectedOperator = computed(() => {
+  const n = nationalPhone.value
+  if (!n || !country.value) return null
+  return country.value.operators.find((o) => o.prefixes.some((p) => n.startsWith(p))) || null
+})
+watch(detectedOperator, (op) => { if (op && !operator.value) operator.value = op })
+const phoneError = computed(() => {
+  const c = country.value
+  if (!c || !phoneTouched.value || !phone.value.trim()) return ''
+  if (!nationalPhone.value) return `Saisis les ${c.phone_digits} chiffres de ton numéro.`
+  const op = operator.value
+  if (op && op.prefixes.length && !op.prefixes.some((p) => nationalPhone.value.startsWith(p))) {
+    return `Ce numéro ne semble pas être un numéro ${op.name}.`
+  }
+  return ''
+})
+const mmReady = computed(() => mmFlow.value === 'redirect' || Boolean(operator.value && nationalPhone.value && !phoneError.value))
+const phonePlaceholder = computed(() => (country.value ? '0'.repeat(country.value.phone_digits).replace(/(\d{2})(?=\d)/g, '$1 ') : ''))
+function initials(name: string) { return name.replace(/[^A-Za-zÀ-ÿ ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() }
 
 async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
   if (busy.value || !props.plan) return
   if (kind === 'mobile_money' && !country.value) return
+  if (kind === 'mobile_money' && mmFlow.value === 'ussd') {
+    phoneTouched.value = true
+    if (!operator.value) { error.value = 'Choisis ton opérateur Mobile Money.'; return }
+    if (!nationalPhone.value || phoneError.value) { error.value = phoneError.value || 'Saisis ton numéro Mobile Money.'; return }
+  }
   if (kind === 'card' && cardDetails.value && !cardBrand.value) { error.value = 'Choisis le type de ta carte.'; return }
   if (kind === 'card' && cardDetails.value && !holderValid.value) { error.value = 'Saisis le prénom et le nom exactement comme sur ta carte.'; return }
   error.value = ''
@@ -145,18 +193,32 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
       if (lastCode.value) body.country = lastCode.value
     } else {
       body.country = country.value!.code
+      if (mmFlow.value === 'ussd') {
+        body.operator = operator.value!.code
+        body.phone = country.value!.dial_code.replace('+', '') + nationalPhone.value
+      }
     }
     const result = await api<PaymentResult>('payments/checkout', { method: 'POST', body })
+    const returnTo = props.seriesSlug ? `/serie/${props.seriesSlug}` : route.fullPath
+    if (result.flow === 'ussd') {
+      // Demande envoyée sur le téléphone : la page de retour suit la validation en direct.
+      savePendingPayment(result.id, returnTo)
+      clientReference = randomReference()
+      emit('close')
+      await navigateTo({ path: '/paiement/retour', query: { mode: 'ussd', op: result.operator || undefined, tel: result.phone || undefined } })
+      return
+    }
     if (!result.redirect_url || !result.redirect_url.startsWith('https://')) {
       throw new ApiError('La page de paiement n’a pas pu être ouverte. Réessaie.')
     }
-    const returnTo = props.seriesSlug ? `/serie/${props.seriesSlug}` : route.fullPath
     savePendingPayment(result.id, returnTo)
     step.value = 'redirect'
     // On quitte MelDrama pour la page de paiement sécurisée du partenaire.
     window.location.assign(result.redirect_url)
   } catch (e) {
     error.value = (e as ApiError).message
+    // Nouvelle tentative possible après un refus (numéro, solde…) : nouvelle clé anti-doublon.
+    clientReference = randomReference()
     busy.value = false
   }
 }
@@ -276,7 +338,7 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
 
     <div v-else-if="step === 'confirm' && country" class="stack">
       <button type="button" class="link-back" @click="step = 'country'"><AppIcon name="arrow-left" :size="16" /> {{ country.flag }} {{ country.name }}</button>
-      <div class="method static">
+      <div v-if="mmFlow === 'redirect'" class="method static">
         <span class="method-icon"><AppIcon name="phone" /></span>
         <span class="grow">
           <b>Mobile Money</b>
@@ -287,16 +349,44 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
         <span>Montant débité</span>
         <b>{{ formatPrice(amount.value, amount.currency) }}</b>
       </div>
-      <p v-if="amount && amount.currency !== country.currency && !['XAF', 'XOF'].includes(country.currency)" class="muted small-note">
-        Montant fixé en francs CFA ; ton opérateur peut le convertir dans ta monnaie ({{ country.currency }}).
-      </p>
+      <template v-if="mmFlow === 'ussd'">
+        <p class="label">Ton opérateur</p>
+        <div class="operators" role="radiogroup" aria-label="Opérateur Mobile Money">
+          <button
+            v-for="op in country.operators" :key="op.code" type="button" role="radio" :aria-checked="operator?.code === op.code"
+            class="operator" :class="{ active: operator?.code === op.code }" @click="operator = op; error = ''"
+          >
+            <img v-if="op.logo" :src="op.logo" :alt="''" class="op-logo" loading="lazy">
+            <span v-else class="op-logo op-fallback" :style="{ background: op.color }">{{ initials(op.name) }}</span>
+            <span>{{ op.name }}</span>
+          </button>
+        </div>
+        <div class="field">
+          <label for="mm-phone">Numéro {{ operator ? operator.name : 'Mobile Money' }}</label>
+          <div class="phone-input" :class="{ invalid: phoneError }">
+            <span class="dial">{{ country.flag }} {{ country.dial_code }}</span>
+            <input
+              id="mm-phone" v-model="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="20"
+              :placeholder="phonePlaceholder" @blur="phoneTouched = true" @input="error = ''"
+            >
+          </div>
+          <p v-if="phoneError" class="field-error" role="alert">{{ phoneError }}</p>
+          <p v-else class="field-help">Le numéro qui recevra la demande de paiement.</p>
+        </div>
+      </template>
       <p class="secure muted">
         <AppIcon name="lock" :size="16" />
-        Tu choisiras ton opérateur et valideras le paiement sur ton téléphone, depuis la page sécurisée de notre partenaire {{ mmProvider === 'monerails' ? 'Monerails' : 'GeniusPay' }}.
-        MelDrama ne voit jamais ton code secret.
+        <template v-if="mmFlow === 'ussd'">
+          Une demande de paiement va s’afficher sur ton téléphone : valide-la avec ton code secret Mobile Money.
+          MelDrama ne voit jamais ton code secret.
+        </template>
+        <template v-else>
+          Tu choisiras ton opérateur et valideras le paiement sur ton téléphone, depuis la page sécurisée de notre partenaire.
+          MelDrama ne voit jamais ton code secret.
+        </template>
       </p>
       <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
-      <button type="button" class="btn btn-primary btn-block" :disabled="busy" @click="pay('mobile_money')">
+      <button type="button" class="btn btn-primary btn-block" :disabled="busy || !mmReady" @click="pay('mobile_money')">
         <span v-if="busy" class="spinner small" /> <AppIcon v-else name="lock" :size="18" />
         Payer {{ amount ? formatPrice(amount.value, amount.currency) : '' }}
       </button>
@@ -338,6 +428,7 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
 .phone-input:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(224, 38, 43, .2); }
 .phone-input.invalid { border-color: var(--primary); }
 .dial { padding: 0 12px; font-weight: 700; color: var(--muted); white-space: nowrap; border-right: 1px solid var(--border); min-height: 48px; display: grid; place-items: center; }
+.field-error { color: var(--primary); font-size: .8rem; margin-top: 6px; }
 .phone-input input { flex: 1; min-width: 0; min-height: 48px; border: 0; background: transparent; color: var(--text); font: inherit; padding: 0 12px; outline: none; }
 .secure { display: flex; gap: 8px; font-size: .85rem; line-height: 1.45; }
 .total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px; border-radius: 14px; background: var(--surface-2); }
