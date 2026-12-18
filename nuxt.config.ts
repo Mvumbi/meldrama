@@ -1,4 +1,5 @@
 // MelDrama — site web (Nuxt 4 + GSAP), relié à l'API Django.
+import { obfuscatePlugin } from './build/obfuscate'
 //
 // Sécurité : le navigateur ne parle qu'au serveur Nuxt (même origine). Les jetons JWT restent
 // dans des cookies httpOnly côté serveur : un script malveillant ne peut pas les lire.
@@ -21,6 +22,8 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
   devtools: { enabled: false },
   modules: ['nuxt-security'],
+  // Écran de chargement (logo MelDrama) des pages rendues dans le navigateur, comme le tableau de bord.
+  spaLoadingTemplate: true,
   css: ['@fontsource-variable/inter', '~/assets/css/main.css'],
 
   runtimeConfig: {
@@ -40,6 +43,7 @@ export default defineNuxtConfig({
       contactEmail: 'contact@meldrama.com',
       facebookUrl: '',
       tiktokUrl: '',
+      instagramUrl: '',
       // Liens des stores (NUXT_PUBLIC_APP_STORE_URL, NUXT_PUBLIC_PLAY_STORE_URL).
       // Vides = bouton « Bientôt disponible ».
       appStoreUrl: '',
@@ -182,6 +186,14 @@ export default defineNuxtConfig({
 
   vite: {
     build: { sourcemap: false },
+  },
+
+  // Code du navigateur obfusqué en production (NUXT_OBFUSCATE=false pour désactiver).
+  hooks: {
+    'vite:extendConfig'(config, { isClient }) {
+      if (!isClient || process.env.NODE_ENV === 'development' || process.env.NUXT_OBFUSCATE === 'false') return
+      if (config.plugins) config.plugins.push(obfuscatePlugin())
+    },
   },
 
   typescript: { strict: true },

@@ -28,6 +28,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
+    "javascript-obfuscator": "^4.2.2",
     "typescript": "^6.0.3",
     "vue-tsc": "^3.3.14"
   }

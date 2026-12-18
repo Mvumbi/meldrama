@@ -65,7 +65,13 @@ onMounted(() => {
 })
 onBeforeUnmount(() => observer?.disconnect())
 
-useSeoMeta({ title: 'Explorer', description: 'Recherche et découvre toutes les séries MelDrama par catégorie.' })
+const exploreRoute = useRoute()
+useSeoMeta({
+  title: 'Explorer les séries',
+  description: 'Recherche et découvre toutes les séries MelDrama : romance, vengeance, famille, milliardaires… Les premiers épisodes sont gratuits.',
+  // Les pages de résultats de recherche (?q=…) ne sont pas indexées : contenu changeant et doublons.
+  robots: () => (exploreRoute.query.q ? 'noindex, follow' : 'index, follow'),
+})
 </script>
 
 <template>

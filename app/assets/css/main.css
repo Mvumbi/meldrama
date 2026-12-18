@@ -146,7 +146,8 @@ p { margin: 0; }
 
 /* Grilles d'affiches : 2 colonnes sur petit écran (comme l'app), jusqu'à 6 sur très grand écran */
 .poster-grid { display: grid; gap: 22px var(--gap); grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 360px) { .poster-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Téléphone : 2 affiches par ligne (Explorer, Ma liste, catégories) ; 3 dès la petite tablette. */
+@media (min-width: 600px) { .poster-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 820px) { .poster-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 1180px) { .poster-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (min-width: 1600px) { .poster-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
@@ -178,4 +179,9 @@ p { margin: 0; }
   .chip { height: 34px; padding: 0 13px; font-size: .86rem; }
   .card { border-radius: 16px; }
   .poster-grid { gap: 20px 12px; }
+}
+
+/* Téléphone et tablette : champs en 16 px minimum, sinon iOS zoome la page quand on touche un champ. */
+@media (max-width: 1024px) {
+  input, select, textarea { font-size: 16px !important; }
 }

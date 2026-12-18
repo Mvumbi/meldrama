@@ -1,0 +1,19 @@
+<!-- Écran de chargement des pages rendues dans le navigateur (tableau de bord) : logo MelDrama animé. -->
+<div class="md-splash" role="status" aria-label="Chargement de MelDrama">
+  <div class="md-loader">
+    <span class="md-ring"></span>
+    <img src="/logo-128.webp" alt="" width="128" height="128">
+  </div>
+  <p class="md-name">Mel<span>Drama</span></p>
+</div>
+<style>
+  .md-splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: #0b0b10; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; z-index: 9999; }
+  .md-loader { position: relative; width: 96px; height: 96px; display: grid; place-items: center; }
+  .md-ring { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 35%, #ff9a3c 55%, #e0262b 80%, transparent 82%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); animation: md-spin 1s linear infinite; }
+  .md-loader img { width: 60px; height: 60px; object-fit: contain; animation: md-beat 1.6s ease-in-out infinite; }
+  .md-name { margin: 0; font-weight: 850; font-size: 1.5rem; letter-spacing: -.02em; color: #fff; }
+  .md-name span { background: linear-gradient(90deg, #e0262b, #ff7a2f); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  @media (prefers-color-scheme: light) { .md-splash { background: #f6f6f9; } .md-name { color: #15151c; } }
+  @keyframes md-spin { to { transform: rotate(360deg); } }
+  @keyframes md-beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+</style>

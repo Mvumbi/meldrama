@@ -25,9 +25,11 @@ async function submit() {
     return
   }
   busy.value = true
+  let success = false
   try {
     await auth.login(email.value, password.value)
-    password.value = ''
+    // Pas de vidage des champs : la page change directement (aucun effet de formulaire qui se vide).
+    success = true
     await navigateTo(redirect.value, { replace: true })
   } catch (e) {
     const err = e as ApiError
@@ -46,7 +48,7 @@ async function submit() {
       tick = setInterval(() => { now.value = Date.now(); if (!lockedSeconds.value) clearInterval(tick) }, 1000)
     }
   } finally {
-    busy.value = false
+    if (!success) busy.value = false
   }
 }
 onMounted(() => { if (auth.isLoggedIn.value) navigateTo(redirect.value, { replace: true }) })

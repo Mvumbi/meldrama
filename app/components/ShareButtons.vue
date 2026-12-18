@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { siFacebook, siTelegram, siWhatsapp, siX } from 'simple-icons'
+import { siFacebook, siInstagram, siTelegram, siTiktok, siWhatsapp, siX } from 'simple-icons'
 import type { SeriesSummary } from '~/utils/types'
 
 // Partage d'un lien vers la série (jamais la vidéo elle-même).
@@ -34,6 +34,32 @@ async function copy() {
     toast.show('Impossible de copier le lien.', 'error')
   }
 }
+/**
+ * Instagram et TikTok n'ont pas de lien de partage web : sur téléphone on ouvre la feuille de partage
+ * du système (où l'appli apparaît) ; sinon on copie le lien et on ouvre le réseau pour le coller.
+ */
+const APPS = {
+  instagram: { label: 'Instagram', logo: siInstagram.path, url: 'https://www.instagram.com/' },
+  tiktok: { label: 'TikTok', logo: siTiktok.path, url: 'https://www.tiktok.com/' },
+} as const
+async function shareTo(app: keyof typeof APPS) {
+  const target = APPS[app]
+  const mobile = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+  if (mobile && canNativeShare.value) {
+    try {
+      await navigator.share({ title: props.series.title, text: text.value, url: url.value })
+      return
+    } catch { /* annulé : on passe à la copie */ }
+  }
+  try {
+    await navigator.clipboard.writeText(`${text.value} ${url.value}`)
+    toast.show(`Lien copié : colle-le dans ta story, ton message ou ta bio ${target.label}.`, 'success')
+  } catch {
+    toast.show('Impossible de copier le lien.', 'error')
+  }
+  window.open(target.url, '_blank', 'noopener,noreferrer')
+}
+
 async function nativeShare() {
   try { await navigator.share({ title: props.series.title, text: text.value, url: url.value }) } catch { /* annulé */ }
 }
@@ -56,6 +82,12 @@ async function nativeShare() {
       </span>
       <span class="label">{{ t.label }}</span>
     </a>
+    <button v-for="(app, key) in APPS" :key="key" type="button" class="target" :aria-label="`Partager sur ${app.label}`" @click="shareTo(key)">
+      <span class="circle" :class="key">
+        <svg class="brand" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path :d="app.logo" /></svg>
+      </span>
+      <span class="label">{{ app.label }}</span>
+    </button>
     <button type="button" class="target" @click="copy">
       <span class="circle neutral"><AppIcon name="link" :size="20" /></span>
       <span class="label">Copier</span>
@@ -73,6 +105,8 @@ async function nativeShare() {
 .circle { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: #fff; transition: transform .18s var(--ease); }
 .brand { width: 22px; height: 22px; fill: currentColor; }
 .circle.x { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
+.circle.instagram { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%); }
+.circle.tiktok { background: #000; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18), 2px 2px 0 #25f4ee, -2px -2px 0 #fe2c55; }
 .circle.neutral { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
 .target:hover .circle { transform: translateY(-2px); }
 .label { font-size: .75rem; font-weight: 600; color: var(--muted); }

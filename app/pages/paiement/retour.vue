@@ -66,11 +66,11 @@ useSeoMeta({ title: 'Paiement', robots: 'noindex' })
           Saisis ton code secret Mobile Money pour confirmer.
         </p>
         <p class="hint">Rien ne s’affiche ? Vérifie que ton téléphone est allumé et a du réseau ; sur certains réseaux, compose le menu Mobile Money pour voir les demandes en attente.</p>
-        <span class="spinner" />
+        <BrandLoader :size="56" />
         <p class="muted small">En attente de la confirmation de l’opérateur… Garde cette page ouverte.</p>
       </template>
       <template v-else-if="state === 'checking'">
-        <span class="spinner" />
+        <BrandLoader :size="80" />
         <h1>Vérification du paiement…</h1>
         <p class="muted">Garde cette page ouverte quelques secondes.</p>
       </template>

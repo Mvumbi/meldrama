@@ -24,6 +24,7 @@ useSeoMeta({
 </script>
 
 <template>
+  <RouteLoader />
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>

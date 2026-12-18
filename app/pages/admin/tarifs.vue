@@ -192,7 +192,7 @@ const usd = (n: number) => new Intl.NumberFormat('fr-FR', { minimumFractionDigit
       </section>
     </template>
 
-    <div v-else class="adm-card"><span class="spinner" /></div>
+    <div v-else class="adm-card center-load"><BrandLoader :size="64" /></div>
   </div>
 </template>
 
@@ -214,4 +214,5 @@ const usd = (n: number) => new Intl.NumberFormat('fr-FR', { minimumFractionDigit
   .price-input { width: 100% !important; }
   td .with-unit { width: 100%; }
 }
+.center-load { display: grid; place-items: center; min-height: 200px; }
 </style>

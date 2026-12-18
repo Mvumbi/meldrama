@@ -104,7 +104,7 @@ useSeoMeta({ title: 'Mon profil', robots: 'noindex' })
           <button type="button" class="menu-item danger" @click="logout"><AppIcon name="logout" :size="20" /> Se déconnecter</button>
         </div>
       </template>
-      <div v-else class="center pad"><span class="spinner" /></div>
+      <div v-else class="center pad"><BrandLoader :size="64" /></div>
     </ClientOnly>
 
     <AppModal :open="editOpen" title="Modifier mon profil" @close="editOpen = false">

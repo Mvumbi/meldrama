@@ -26,6 +26,33 @@ const { data: covers } = useAsyncData(
   { server: false, lazy: true, default: () => [] as SeriesSummary[] },
 )
 const year = new Date().getFullYear()
+const route = useRoute()
+const free = useRuntimeConfig().public.freeEpisodesHint
+
+// Texte du panneau de gauche, adapté à chaque formulaire.
+const PANELS: Record<string, { kicker: string; title: string; text: string }> = {
+  '/connexion': {
+    kicker: 'Bon retour parmi nous',
+    title: 'Tes séries t’attendent là où tu les as laissées.',
+    text: 'Retrouve ta liste, ta progression et ton abonnement sur le site comme sur l’application.',
+  },
+  '/inscription': {
+    kicker: 'Rejoins MelDrama',
+    title: 'Des histoires qui accrochent dès la première minute.',
+    text: 'Crée ton compte gratuitement : les premiers épisodes de chaque série sont offerts.',
+  },
+  '/mot-de-passe-oublie': {
+    kicker: 'Compte protégé',
+    title: 'On t’aide à retrouver l’accès en toute sécurité.',
+    text: 'Un code à 6 chiffres t’est envoyé par email. Il débloque aussi ton compte s’il a été verrouillé.',
+  },
+}
+const panel = computed(() => PANELS[route.path] || PANELS['/connexion']!)
+const perks = computed(() => [
+  { icon: 'play', text: `${free} premiers épisodes gratuits sur chaque série` },
+  { icon: 'phone', text: 'Format vertical, épisodes de quelques minutes' },
+  { icon: 'card', text: 'Mobile Money ou carte bancaire, sans engagement' },
+])
 // Une affiche introuvable laisse simplement une case sombre, jamais une icône d'image cassée.
 function hideImage(e: Event) { (e.target as HTMLImageElement).style.visibility = 'hidden' }
 </script>
@@ -40,9 +67,13 @@ function hideImage(e: Event) { (e.target as HTMLImageElement).style.visibility =
       </div>
       <div class="panel-shade" />
       <div class="panel-text">
-        <BrandLogo :size="40" />
-        <p class="panel-title">Des séries courtes, à regarder partout.</p>
-        <p class="panel-sub">Épisodes de quelques minutes, en format vertical, sur le web et sur mobile.</p>
+        <BrandLogo :size="44" />
+        <p class="panel-kicker">{{ panel.kicker }}</p>
+        <p class="panel-title">{{ panel.title }}</p>
+        <p class="panel-sub">{{ panel.text }}</p>
+        <ul class="perks">
+          <li v-for="p in perks" :key="p.text"><span class="perk-icon"><AppIcon :name="p.icon" :size="16" /></span>{{ p.text }}</li>
+        </ul>
       </div>
     </aside>
 
@@ -103,8 +134,13 @@ function hideImage(e: Event) { (e.target as HTMLImageElement).style.visibility =
 @media (min-width: 960px) {
   .auth-layout { grid-template-columns: minmax(0, 1.05fr) minmax(440px, 1fr); }
   .panel {
-    display: block; position: sticky; top: 0; height: 100dvh; overflow: hidden;
-    background: #0b0b10; color: #fff;
+    display: block; position: sticky; top: 0; height: 100dvh; overflow: hidden; color: #fff;
+    /* Fond de marque, beau même avant (ou sans) les affiches du catalogue. */
+    background:
+      radial-gradient(60% 50% at 15% 10%, rgba(224, 38, 43, .55), transparent 70%),
+      radial-gradient(50% 45% at 90% 30%, rgba(255, 122, 47, .35), transparent 70%),
+      radial-gradient(70% 60% at 50% 110%, rgba(120, 20, 60, .6), transparent 70%),
+      #0b0b10;
   }
   .posters {
     position: absolute; inset: -40px -20px; display: grid; grid-template-columns: repeat(3, 1fr);
@@ -123,8 +159,12 @@ function hideImage(e: Event) { (e.target as HTMLImageElement).style.visibility =
   }
   .panel-text { position: absolute; left: 48px; right: 48px; bottom: 48px; display: grid; gap: 10px; }
   .panel-text :deep(.brand-name) { color: #fff; }
-  .panel-title { font-size: 1.75rem; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; max-width: 26ch; margin-top: 8px; }
-  .panel-sub { color: rgba(255, 255, 255, .72); max-width: 44ch; }
+  .panel-kicker { margin-top: 14px; font-size: .78rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #ffb347; }
+  .panel-title { font-size: clamp(1.7rem, 1.2vw + 1.1rem, 2.3rem); font-weight: 850; line-height: 1.15; letter-spacing: -.025em; max-width: 22ch; }
+  .panel-sub { color: rgba(255, 255, 255, .76); max-width: 46ch; font-size: 1.02rem; line-height: 1.55; }
+  .perks { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+  .perks li { display: flex; align-items: center; gap: 12px; color: rgba(255, 255, 255, .9); font-weight: 600; font-size: .95rem; }
+  .perk-icon { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: rgba(255, 255, 255, .12); backdrop-filter: blur(6px); flex-shrink: 0; }
   .home { visibility: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {

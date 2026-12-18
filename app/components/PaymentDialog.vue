@@ -228,7 +228,7 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
   <AppModal :open="open" :title="step === 'country' ? 'Dans quel pays es-tu ?' : step === 'method' ? 'Comment veux-tu payer ?' : step === 'card' ? 'Carte bancaire' : 'Paiement'" :closable="step !== 'redirect'" @close="emit('close')">
     <p v-if="plan && step !== 'country'" class="muted plan-line">{{ plan.name }} · <b>{{ planPrice(plan) }}</b></p>
 
-    <div v-if="step === 'loading'" class="center pad"><span class="spinner" /></div>
+    <div v-if="step === 'loading'" class="center pad"><BrandLoader :size="64" /></div>
 
     <div v-else-if="step === 'error'" class="stack">
       <p class="alert alert-error">{{ error }}</p>
@@ -393,7 +393,7 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
     </div>
 
     <div v-else-if="step === 'redirect'" class="center pad stack">
-      <span class="spinner" />
+      <BrandLoader :size="64" />
       <p class="muted">Redirection vers la page de paiement sécurisée…</p>
     </div>
   </AppModal>

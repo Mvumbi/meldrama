@@ -571,7 +571,7 @@ onBeforeUnmount(() => {
       <!-- Zone de toucher : un appui affiche les commandes, double appui = ±10 s -->
       <div class="tap" @click="onStageTap" />
 
-      <div v-if="state.preparing || (state.buffering && !state.locked)" class="center overlay-center"><span class="spinner" /></div>
+      <div v-if="state.preparing || (state.buffering && !state.locked)" class="center overlay-center"><BrandLoader :size="76" light /></div>
 
       <div v-if="state.seekHint" class="seek-hint" :class="{ right: state.seekRight }">{{ state.seekHint }}</div>
 
@@ -772,7 +772,7 @@ onBeforeUnmount(() => {
       <!-- Zone de toucher : un appui affiche les commandes, double appui = ±10 s -->
       <div class="tap" @click="onStageTap" />
 
-      <div v-if="state.preparing || (state.buffering && !state.locked)" class="center overlay-center"><span class="spinner" /></div>
+      <div v-if="state.preparing || (state.buffering && !state.locked)" class="center overlay-center"><BrandLoader :size="76" light /></div>
 
       <div v-if="state.seekHint" class="seek-hint" :class="{ right: state.seekRight }">{{ state.seekHint }}</div>
 

@@ -170,7 +170,8 @@ useHead({
       </div>
 
       <section class="d-info">
-        <h1>{{ detail.title }} <span class="ep-label">· Épisode {{ currentNumber }}</span></h1>
+        <!-- Un seul titre h1 par page (celui de la version mobile, lue en premier par Google). -->
+        <h2 class="d-title">{{ detail.title }} <span class="ep-label">· Épisode {{ currentNumber }}</span></h2>
         <p class="faint d-meta">
           <span v-if="detail.is_new" class="badge badge-new">Nouveau</span>
           {{ detail.episodes.length }} épisodes · {{ freeCount }} gratuit{{ freeCount > 1 ? 's' : '' }}
@@ -374,7 +375,7 @@ useHead({
 .eq i:nth-child(3) { animation-delay: .4s; }
 @keyframes eq { 0%, 100% { height: 3px; } 50% { height: 10px; } }
 .d-info { margin-top: 26px; display: flex; flex-direction: column; gap: 12px; max-width: 1000px; }
-.d-info h1 { font-size: clamp(1.5rem, 1.2vw + 1rem, 2.2rem); }
+.d-title { font-size: clamp(1.5rem, 1.2vw + 1rem, 2.2rem); letter-spacing: -.02em; }
 .ep-label { color: var(--primary); }
 .d-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-weight: 600; }
 .d-synopsis { color: var(--muted); line-height: 1.6; max-width: 90ch; }

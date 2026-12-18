@@ -65,14 +65,16 @@ async function verify() {
   const value = code.value.replace(/\D/g, '')
   if (value.length !== 6) { errors.value.code = 'Saisis le code à 6 chiffres reçu par email.'; return }
   busy.value = true
+  let success = false
   try {
     await auth.verifyEmail(pendingEmail.value, value)
-    pendingEmail.value = ''
+    // On quitte la page directement, sans vider le formulaire à l'écran.
+    success = true
     await navigateTo(redirect.value, { replace: true })
   } catch (e) {
     errors.value = { code: (e as ApiError).message }
   } finally {
-    busy.value = false
+    if (!success) busy.value = false
   }
 }
 

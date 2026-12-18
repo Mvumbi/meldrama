@@ -45,8 +45,6 @@ const confirmReset = () => run(async () => {
     body: { email: email.value.trim().toLowerCase(), code: code.value.trim(), new_password: password.value },
   })
   toast.show(res.detail, 'success')
-  password.value = ''
-  confirm.value = ''
   await navigateTo('/connexion')
 })
 useSeoMeta({ title: 'Mot de passe oublié', robots: 'noindex' })

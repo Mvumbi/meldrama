@@ -75,7 +75,7 @@ useHead({
           url: `${site}/`,
           logo: `${site}/icon-512.png`,
           ...(config.public.contactEmail ? { email: config.public.contactEmail } : {}),
-          sameAs: [config.public.facebookUrl, config.public.tiktokUrl].filter(Boolean),
+          sameAs: [config.public.facebookUrl, config.public.tiktokUrl, config.public.instagramUrl].filter(Boolean),
         },
         {
           '@type': 'WebSite',

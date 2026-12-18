@@ -15,6 +15,7 @@ const year = new Date().getFullYear()
         <a :href="`mailto:${config.public.contactEmail}`">Contact</a>
         <a v-if="config.public.facebookUrl" :href="config.public.facebookUrl" target="_blank" rel="noopener noreferrer">Facebook</a>
         <a v-if="config.public.tiktokUrl" :href="config.public.tiktokUrl" target="_blank" rel="noopener noreferrer">TikTok</a>
+        <a v-if="config.public.instagramUrl" :href="config.public.instagramUrl" target="_blank" rel="noopener noreferrer">Instagram</a>
       </nav>
     </div>
   </footer>
@@ -28,5 +29,7 @@ nav { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 nav a { color: var(--muted); font-weight: 600; }
 nav a:hover { color: var(--text); }
 @media (max-width: 560px) { .line { justify-content: center; text-align: center; } nav { justify-content: center; } }
+/* Petits écrans : pas de pied de page (la barre du bas suffit). */
+@media (max-width: 899px) { .footer { display: none; } }
 @media (min-width: 900px) { .footer { padding-bottom: 18px; } }
 </style>
