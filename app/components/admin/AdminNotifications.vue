@@ -23,6 +23,7 @@ let timer: ReturnType<typeof setInterval> | undefined
 
 const ICONS: Record<string, string> = {
   payment: 'receipt', payment_failed: 'info', signup: 'user', video_ready: 'film', video_error: 'film',
+  account_locked: 'lock',
 }
 const items = computed(() => (feed.value?.items || []).filter((i) => tab.value === 'all' || i.unread))
 const unread = computed(() => feed.value?.unread || 0)
@@ -56,8 +57,16 @@ function toggle() {
   open.value = !open.value
   if (open.value) load()
 }
+/** Ouvrir une notification la marque comme lue (le compteur baisse tout de suite). */
 async function go(item: Item) {
   open.value = false
+  if (item.unread && feed.value) {
+    item.unread = false
+    feed.value.unread = Math.max(0, feed.value.unread - 1)
+    api<Feed>('admin/notifications', { method: 'POST', body: { id: item.id } })
+      .then((data) => { feed.value = data })
+      .catch(() => { /* réessayé au prochain rafraîchissement */ })
+  }
   await navigateTo(item.link)
 }
 

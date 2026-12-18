@@ -15,10 +15,18 @@ const ACTIONS: Record<string, string> = {
   'episode.create': 'Épisode ajouté', 'episode.update': 'Épisode modifié', 'episode.delete': 'Épisode supprimé',
   'episode.publish': 'Épisode publié', 'episode.unpublish': 'Épisode masqué', 'episode.video_upload': 'Vidéo envoyée',
   'report.pdf': 'Rapport PDF exporté', 'report.csv': 'Export CSV',
+  'user.unlock': 'Compte débloqué', 'user.lock': 'Compte verrouillé', 'user.confirm_email': 'Email confirmé à la main',
+  'user.purge_unverified': 'Inscriptions robots supprimées',
+  'subscription.grant': 'Premium offert', 'subscription.revoke': 'Premium retiré',
+  'category.create': 'Catégorie créée', 'category.update': 'Catégorie modifiée', 'category.delete': 'Catégorie supprimée',
+  'banner.create': 'Bannière créée', 'banner.update': 'Bannière modifiée', 'banner.delete': 'Bannière supprimée',
+  'settings.update': 'Paramètres modifiés', 'country.update': 'Pays modifié', 'operator.update': 'Opérateur modifié',
 }
 const FILTERS = [
   { value: '', label: 'Toutes les actions' }, { value: 'staff', label: 'Équipe' }, { value: 'role', label: 'Rôles' },
   { value: 'user', label: 'Utilisateurs' }, { value: 'series', label: 'Séries' }, { value: 'episode', label: 'Épisodes' }, { value: 'pricing', label: 'Tarifs' }, { value: 'report', label: 'Exports' },
+  { value: 'subscription', label: 'Abonnements' }, { value: 'category', label: 'Catégories' }, { value: 'banner', label: 'Bannières' },
+  { value: 'country', label: 'Pays' }, { value: 'operator', label: 'Opérateurs' },
 ]
 
 const api = useApi()

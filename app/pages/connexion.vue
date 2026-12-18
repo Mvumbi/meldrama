@@ -8,6 +8,8 @@ const redirect = computed(() => safeRedirect(route.query.redirect))
 const email = ref('')
 const password = ref('')
 const error = ref('')
+// Compte verrouillé après des échecs répétés : déblocage par « Mot de passe oublié ».
+const lockedHard = ref(false)
 const busy = ref(false)
 const lockedUntil = ref(0)
 const now = ref(Date.now())
@@ -37,6 +39,7 @@ async function submit() {
       return
     }
     error.value = err.message
+    lockedHard.value = err.code === 'ACCOUNT_LOCKED_HARD'
     if (err.status === 429 && err.retryAfter) {
       lockedUntil.value = Date.now() + err.retryAfter * 1000
       clearInterval(tick)
@@ -66,6 +69,7 @@ useSeoMeta({ title: 'Connexion', robots: 'noindex' })
       <p v-if="error" class="alert alert-error" role="alert">
         {{ error }}<template v-if="lockedSeconds"> ({{ Math.ceil(lockedSeconds / 60) }} min)</template>
       </p>
+      <NuxtLink v-if="lockedHard" to="/mot-de-passe-oublie" class="btn btn-ghost btn-block">Débloquer mon compte</NuxtLink>
       <button class="btn btn-primary btn-block" :disabled="busy || lockedSeconds > 0">{{ busy ? 'Connexion…' : 'Se connecter' }}</button>
     </form>
     <p class="muted switch">Pas encore de compte ? <NuxtLink :to="{ path: '/inscription', query: route.query.redirect ? { redirect: redirect } : {} }">Créer un compte</NuxtLink></p>

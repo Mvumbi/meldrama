@@ -24,7 +24,14 @@ const RULES: Array<{ method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; pattern: RegEx
   // Tableau de bord d'administration (chaque route vérifie aussi les permissions côté Django)
   { method: 'GET', pattern: /^admin\/(me|permissions|overview|audience|series|transactions|users|roles|staff|audit|notifications)\/$/ },
   { method: 'POST', pattern: /^admin\/notifications\/$/ },
-  { method: 'GET', pattern: /^admin\/(categories|video\/config|pricing)\/$/ },
+  { method: 'GET', pattern: /^admin\/(categories|video\/config|pricing|banners|settings|countries|subscriptions)\/$/ },
+  { method: 'GET', pattern: /^admin\/logs\/(webhooks|provider-calls)\/$/ },
+  { method: 'GET', pattern: /^admin\/users\/purge-unverified\/$/ },
+  // Sections reprises de l'admin Django (catégories, réglages, pays/opérateurs, abonnements)
+  { method: 'POST', pattern: /^admin\/(categories|subscriptions|users\/purge-unverified)\/$/ },
+  { method: 'PATCH', pattern: /^admin\/(categories|banners|countries|operators|subscriptions)\/\d{1,9}\/$/ },
+  { method: 'PATCH', pattern: /^admin\/settings\/$/ },
+  { method: 'DELETE', pattern: /^admin\/(categories|banners)\/\d{1,9}\/$/ },
   // Tarifs : taux dollar → F CFA et prix des offres en dollars
   { method: 'PATCH', pattern: /^admin\/pricing\/$/ },
   { method: 'PATCH', pattern: /^admin\/pricing\/plans\/[a-z_]{1,20}\/$/ },
@@ -45,6 +52,7 @@ const ALLOWED_QUERY = new Set([
   'page', 'page_size', 'search', 'category', 'watched', 'liked',
   // Filtres du tableau de bord
   'days', 'start', 'end', 'status', 'method', 'country', 'currency', 'series', 'ordering', 'filter', 'action', 'joined_days',
+  'state', 'source', 'user', 'failed', 'hours',
 ])
 
 export default defineEventHandler(async (event) => {

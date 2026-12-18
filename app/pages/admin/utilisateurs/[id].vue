@@ -6,7 +6,9 @@ definePageMeta({ layout: 'admin', middleware: 'admin', permission: 'users.view' 
 interface Detail {
   id: number; email: string; full_name: string; phone: string; date_joined: string; last_login: string | null
   is_active: boolean; is_subscribed: boolean; purchases: number; role: string; series_started: number
-  subscriptions: Array<{ plan: string; start_at: string; end_at: string; source: string; amount_paid: number; active: boolean }>
+  email_verified: boolean
+  security: { state: 'ok' | 'blocked' | 'locked'; since?: string; reason?: string; until?: string; minutes?: number; failed_attempts?: number }
+  subscriptions: Array<{ id: number; plan: string; start_at: string; end_at: string; source: string; amount_paid: number; active: boolean }>
   transactions: Array<{ id: string; created_at: string; plan: string; series: { title: string } | null; method_label: string; operator: string; amount: number; currency: string; status: string; status_label: string }>
   visits: Array<{ day: string; platform: string; country_code: string; city: string; device_type: string; os: string; browser: string; pageviews: number }>
 }
@@ -47,6 +49,82 @@ async function toggleActive() {
   }
 }
 const isTeam = computed(() => Boolean(user.value?.role))
+
+// ---------------------------------------------------------------- Sécurité du compte (comme l'admin Django)
+const lockOpen = ref(false)
+const lockReason = ref('')
+async function security(action: 'unlock' | 'lock' | 'confirm_email') {
+  if (!user.value) return
+  busy.value = true
+  try {
+    const res = await api<{ security: Detail['security']; email_verified: boolean }>(`admin/users/${user.value.id}`, {
+      method: 'PATCH', body: { action, reason: action === 'lock' ? lockReason.value.trim() : undefined },
+    })
+    user.value.security = res.security
+    user.value.email_verified = res.email_verified
+    toast.show({ unlock: 'Compte débloqué : la personne peut se reconnecter.', lock: 'Compte verrouillé.', confirm_email: 'Adresse email confirmée.' }[action])
+    lockOpen.value = false
+    lockReason.value = ''
+  } catch (e) {
+    toast.show((e as Error).message, 'error')
+  } finally {
+    busy.value = false
+  }
+}
+
+// ---------------------------------------------------------------- Premium offert / retiré
+interface PlanOption { code: string; name: string; duration_days: number }
+const giftOpen = ref(false)
+const plans = ref<PlanOption[]>([])
+const gift = reactive({ plan: '', days: 7, note: '' })
+async function openGift() {
+  giftOpen.value = true
+  if (!plans.value.length) {
+    try {
+      const res = await api<{ plans: PlanOption[] }>('admin/subscriptions', { query: { user: user.value?.id, page_size: 1 } })
+      plans.value = res.plans
+      const first = res.plans[0]
+      if (first) { gift.plan = first.code; gift.days = first.duration_days }
+    } catch (e) {
+      toast.show((e as Error).message, 'error')
+    }
+  }
+}
+watch(() => gift.plan, (code) => {
+  const p = plans.value.find((x) => x.code === code)
+  if (p) gift.days = p.duration_days
+})
+async function grant() {
+  if (!user.value || !gift.plan) return
+  busy.value = true
+  try {
+    await api('admin/subscriptions', { method: 'POST', body: { user: user.value.id, plan: gift.plan, days: gift.days, note: gift.note.trim() } })
+    toast.show(`Premium offert pour ${gift.days} jour${gift.days > 1 ? 's' : ''}.`)
+    giftOpen.value = false
+    gift.note = ''
+    await load()
+  } catch (e) {
+    toast.show((e as Error).message, 'error')
+  } finally {
+    busy.value = false
+  }
+}
+async function revoke(id: number) {
+  if (!import.meta.client || !window.confirm('Retirer cet accès Premium maintenant ?')) return
+  try {
+    await api(`admin/subscriptions/${id}`, { method: 'PATCH', body: { action: 'revoke' } })
+    toast.show('Accès Premium retiré.')
+    await load()
+  } catch (e) {
+    toast.show((e as Error).message, 'error')
+  }
+}
+const lastSeen = computed(() => {
+  const u = user.value
+  if (!u) return ''
+  if (u.last_login) return dateTime(u.last_login, false)
+  return u.email_verified ? 'Jamais' : 'Inscription non confirmée'
+})
 </script>
 
 <template>
@@ -66,6 +144,9 @@ const isTeam = computed(() => Boolean(user.value?.role))
             <span v-else-if="user.is_subscribed" class="adm-tag good"><AppIcon name="crown" :size="12" /> Abonné</span>
             <span v-else class="adm-tag">Gratuit</span>
             <span v-if="user.role" class="adm-tag info"><AppIcon name="shield" :size="12" /> {{ user.role }}</span>
+            <span v-if="user.security.state === 'locked'" class="adm-tag bad"><AppIcon name="lock" :size="12" /> Verrouillé</span>
+            <span v-else-if="user.security.state === 'blocked'" class="adm-tag wait"><AppIcon name="lock" :size="12" /> Bloqué {{ user.security.minutes }} min</span>
+            <span v-if="!user.email_verified" class="adm-tag wait">Email non confirmé</span>
           </div>
         </div>
         <button
@@ -79,18 +160,55 @@ const isTeam = computed(() => Boolean(user.value?.role))
 
       <section class="adm-kpis adm-section">
         <AdminKpi label="Inscrit le" icon="user" :value="dateTime(user.date_joined, false)" />
-        <AdminKpi label="Dernière connexion" icon="history" :value="user.last_login ? dateTime(user.last_login, false) : 'Jamais'" />
+        <AdminKpi label="Dernière activité" icon="history" :value="lastSeen" />
         <AdminKpi label="Achats réussis" icon="receipt" :value="num(user.purchases)" />
         <AdminKpi label="Séries commencées" icon="film" :value="num(user.series_started)" />
       </section>
 
+      <section class="adm-card adm-section sec" :class="user.security.state">
+        <div class="sec-icon"><AppIcon :name="user.security.state === 'ok' ? 'shield' : 'lock'" :size="22" /></div>
+        <div class="sec-text">
+          <h2>Sécurité du compte</h2>
+          <p v-if="user.security.state === 'locked'">
+            <b>Verrouillé</b> depuis le {{ dateTime(user.security.since!) }}<template v-if="user.security.reason"> — {{ user.security.reason }}</template>.
+            Même le bon mot de passe est refusé. La personne peut aussi se débloquer avec « Mot de passe oublié ».
+          </p>
+          <p v-else-if="user.security.state === 'blocked'">
+            <b>Bloqué {{ user.security.minutes }} min</b> après 5 mots de passe faux (jusqu'à {{ dateTime(user.security.until!) }}).
+            Si les échecs reprennent ensuite, le compte sera verrouillé.
+          </p>
+          <p v-else>
+            Aucun blocage.<template v-if="user.security.failed_attempts"> {{ user.security.failed_attempts }} mot(s) de passe faux récemment (blocage à 5).</template>
+          </p>
+        </div>
+        <div v-if="admin.can('users.manage')" class="sec-actions">
+          <button v-if="user.security.state !== 'ok'" type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="security('unlock')">
+            <AppIcon name="unlock" :size="16" /> Débloquer
+          </button>
+          <button v-else-if="!isTeam" type="button" class="btn btn-ghost btn-sm danger" :disabled="busy" @click="lockOpen = true">
+            <AppIcon name="lock" :size="16" /> Verrouiller
+          </button>
+          <button v-if="!user.email_verified" type="button" class="btn btn-ghost btn-sm" :disabled="busy" @click="security('confirm_email')">
+            <AppIcon name="check" :size="16" /> Confirmer l'email
+          </button>
+        </div>
+      </section>
+
       <section class="adm-two adm-section">
         <div class="adm-card">
-          <div class="adm-card-head"><h2>Abonnements</h2></div>
+          <div class="adm-card-head">
+            <h2>Abonnements</h2>
+            <button v-if="admin.can('subscriptions.manage')" type="button" class="btn btn-ghost btn-sm" @click="openGift">
+              <AppIcon name="crown" :size="15" /> Offrir Premium
+            </button>
+          </div>
           <ul v-if="user.subscriptions.length" class="list">
-            <li v-for="(s, i) in user.subscriptions" :key="i">
+            <li v-for="s in user.subscriptions" :key="s.id">
               <div><b>{{ s.plan }}</b><small class="adm-sub">{{ dateTime(s.start_at, false) }} → {{ dateTime(s.end_at, false) }} · {{ s.source }}</small></div>
-              <span class="adm-tag" :class="s.active ? 'good' : ''">{{ s.active ? 'En cours' : 'Terminé' }}</span>
+              <span class="sub-right">
+                <span class="adm-tag" :class="s.active ? 'good' : ''">{{ s.active ? 'En cours' : 'Terminé' }}</span>
+                <button v-if="s.active && admin.can('subscriptions.manage')" type="button" class="link-danger" @click="revoke(s.id)">Retirer</button>
+              </span>
             </li>
           </ul>
           <p v-else class="adm-empty">Aucun abonnement.</p>
@@ -130,6 +248,40 @@ const isTeam = computed(() => Boolean(user.value?.role))
       </section>
     </template>
 
+    <AppModal :open="lockOpen" title="Verrouiller ce compte ?" @close="lockOpen = false">
+      <p class="muted">La personne ne pourra plus se connecter tant que le compte n'est pas débloqué (par l'équipe, ou par elle-même avec « Mot de passe oublié »).</p>
+      <div class="field">
+        <label for="lock-reason">Motif (visible par l'équipe)</label>
+        <input id="lock-reason" v-model="lockReason" class="input" maxlength="150" placeholder="Ex. fraude au paiement">
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" @click="lockOpen = false">Annuler</button>
+        <button type="button" class="btn btn-primary" :disabled="busy" @click="security('lock')">Verrouiller</button>
+      </div>
+    </AppModal>
+
+    <AppModal :open="giftOpen" title="Offrir l'accès Premium" @close="giftOpen = false">
+      <div class="field">
+        <label for="gift-plan">Offre</label>
+        <select id="gift-plan" v-model="gift.plan" class="input">
+          <option v-for="p in plans" :key="p.code" :value="p.code">{{ p.name }} ({{ p.duration_days }} jours)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="gift-days">Durée (jours)</label>
+        <input id="gift-days" v-model.number="gift.days" class="input" type="number" min="1" max="366">
+        <p class="field-help">S'ajoute après l'accès en cours, s'il y en a un.</p>
+      </div>
+      <div class="field">
+        <label for="gift-note">Note (journal)</label>
+        <input id="gift-note" v-model="gift.note" class="input" maxlength="150" placeholder="Ex. geste commercial, paiement reçu à la main">
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" @click="giftOpen = false">Annuler</button>
+        <button type="button" class="btn btn-primary" :disabled="busy || !gift.plan || gift.days < 1" @click="grant">Offrir</button>
+      </div>
+    </AppModal>
+
     <AppModal :open="confirmOpen" title="Désactiver ce compte ?" @close="confirmOpen = false">
       <p class="muted">La personne ne pourra plus se connecter ni regarder les épisodes réservés. Vous pourrez réactiver le compte à tout moment.</p>
       <div class="actions">
@@ -157,4 +309,18 @@ html.theme-dark .danger { color: #ff7b7b; }
 .list li > div { min-width: 0; }
 .dev { display: inline-flex; flex-direction: column; align-items: flex-end; text-align: right; font-size: .9rem; font-weight: 600; white-space: nowrap; }
 .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.field { margin-top: 14px; }
+.sec { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; border-left: 4px solid #2e7d32; }
+.sec.blocked { border-left-color: #f5a623; }
+.sec.locked { border-left-color: #c62828; }
+.sec-icon { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); flex-shrink: 0; }
+.sec.locked .sec-icon { color: #c62828; background: rgba(198, 40, 40, .1); }
+.sec.blocked .sec-icon { color: #b26a00; background: rgba(245, 166, 35, .14); }
+.sec-text { flex: 1 1 280px; min-width: 0; }
+.sec-text h2 { font-size: 1.05rem; margin-bottom: 4px; }
+.sec-text p { color: var(--muted); font-size: .92rem; line-height: 1.5; }
+.sec-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sub-right { display: inline-flex; align-items: center; gap: 10px; }
+.link-danger { background: none; border: 0; padding: 0; color: #c62828; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+html.theme-dark .link-danger { color: #ff7b7b; }
 </style>

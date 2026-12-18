@@ -54,7 +54,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
         <NuxtLink to="/explorer" class="icon-btn mobile-search" aria-label="Rechercher une série">
           <AppIcon name="search" :size="20" />
         </NuxtLink>
-        <ThemeToggle />
+        <ThemeToggle class="theme-mobile" />
         <NuxtLink v-if="isLoggedIn" to="/profil" class="avatar" :class="{ premium: isSubscribed }" aria-label="Mon profil">
           {{ initials }}
         </NuxtLink>
@@ -66,7 +66,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 
 <style scoped>
 .header {
-  position: fixed; inset: 0 0 auto; z-index: 50; height: var(--header-h);
+  position: fixed; inset: 0 0 auto var(--sidebar-w); z-index: 50; height: var(--header-h);
   transition: background .25s, backdrop-filter .25s, border-color .25s;
   border-bottom: 1px solid transparent;
   background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 85%, transparent), transparent);
@@ -111,18 +111,16 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 @media (max-width: 330px) {
   .logo-link :deep(.brand-name) { display: none; }
 }
+/* Ordinateur : le logo et les liens sont dans le menu latéral ; la barre du haut garde la recherche et le compte. */
 @media (min-width: 900px) {
-  .desktop-nav { display: flex; }
+  .logo-link, .desktop-nav, .theme-mobile { display: none; }
   .login-btn { display: inline-flex; }
-}
-@media (min-width: 900px) and (max-width: 1279px) {
-  .header-inner { gap: 14px; }
-  .desktop-nav { margin-left: 4px; gap: 2px; }
-  .nav-link { padding: 9px 12px; font-size: .98rem; }
-}
-@media (min-width: 1100px) {
-  .search { display: flex; }
-  .search + .actions { margin-left: 12px; }
+  .search { display: flex; margin-left: 0; flex: 0 1 560px; }
+  .search + .actions { margin-left: auto; }
   .mobile-search { display: none; }
+}
+@media (min-width: 1280px) {
+  .search { height: 52px; font-size: 1.02rem; }
+  .avatar { width: 50px; height: 50px; }
 }
 </style>

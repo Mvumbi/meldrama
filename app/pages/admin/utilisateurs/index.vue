@@ -8,6 +8,7 @@ interface UserRow {
   id: number; email: string; full_name: string; phone: string; date_joined: string; last_login: string | null
   is_active: boolean; is_subscribed: boolean; purchases: number; country_code: string; city: string
   email_verified?: boolean
+  security?: { state: 'ok' | 'blocked' | 'locked'; minutes?: number }
   device_type: string; role: string
 }
 
@@ -48,6 +49,35 @@ watch(search, () => { clearTimeout(timer); timer = setTimeout(() => { page.value
 watch([filter, ordering, country, joined], () => { page.value = 1; load() })
 watch(page, load)
 onMounted(load)
+
+// Inscriptions jamais confirmées (robots) : suppression manuelle, en plus de la suppression automatique.
+const admin = useAdmin()
+const toast = useToast()
+const purgeOpen = ref(false)
+const purgeCount = ref<number | null>(null)
+const purging = ref(false)
+async function openPurge() {
+  purgeOpen.value = true
+  purgeCount.value = null
+  try {
+    purgeCount.value = (await api<{ count: number }>('admin/users/purge-unverified', { query: { hours: 1 } })).count
+  } catch (e) {
+    toast.show((e as Error).message, 'error')
+  }
+}
+async function purge() {
+  purging.value = true
+  try {
+    const res = await api<{ deleted: number }>('admin/users/purge-unverified', { method: 'POST', body: { hours: 1 } })
+    toast.show(`${res.deleted} inscription(s) non confirmée(s) supprimée(s).`)
+    purgeOpen.value = false
+    await load()
+  } catch (e) {
+    toast.show((e as Error).message, 'error')
+  } finally {
+    purging.value = false
+  }
+}
 </script>
 
 <template>
@@ -65,6 +95,7 @@ onMounted(load)
         <option value="buyers">Ont déjà acheté</option>
         <option value="never_bought">N'ont jamais acheté</option>
         <option value="unverified">Email non confirmé</option>
+        <option value="locked">Bloqués ou verrouillés</option>
       </select>
       <select v-model="joined" class="adm-input adm-select" aria-label="Date d'inscription">
         <option value="">Toutes les inscriptions</option>
@@ -80,13 +111,28 @@ onMounted(load)
       <select v-model="ordering" class="adm-input adm-select" aria-label="Trier">
         <option value="recent">Inscrits récemment</option>
         <option value="oldest">Plus anciens</option>
-        <option value="login">Dernière connexion</option>
+        <option value="login">Dernière activité</option>
         <option value="purchases">Plus d'achats</option>
       </select>
       <button v-if="activeFilters" type="button" class="btn btn-ghost btn-sm" @click="resetFilters">
         <AppIcon name="close" :size="15" /> Réinitialiser ({{ activeFilters }})
       </button>
+      <button v-if="admin.can('users.manage')" type="button" class="btn btn-ghost btn-sm" @click="openPurge">
+        <AppIcon name="trash" :size="15" /> Inscriptions robots
+      </button>
     </div>
+
+    <AppModal :open="purgeOpen" title="Supprimer les inscriptions jamais confirmées ?" @close="purgeOpen = false">
+      <p class="muted">
+        Comptes dont l'adresse email n'a jamais été confirmée depuis plus d'une heure, sans aucun paiement :
+        ce sont presque toujours des robots. Ils sont aussi supprimés automatiquement après 24 h.
+      </p>
+      <p class="purge-count"><b>{{ purgeCount === null ? '…' : num(purgeCount) }}</b> compte(s) concerné(s)</p>
+      <div class="purge-actions">
+        <button type="button" class="btn btn-ghost" @click="purgeOpen = false">Annuler</button>
+        <button type="button" class="btn btn-primary" :disabled="purging || !purgeCount" @click="purge">Supprimer</button>
+      </div>
+    </AppModal>
 
     <StateMessage v-if="error" icon="info" :title="error" action="Réessayer" @action="load" />
 
@@ -95,7 +141,7 @@ onMounted(load)
       <div v-if="data.results.length" class="adm-table-wrap">
         <table class="adm-table cards">
           <thead>
-            <tr><th>Utilisateur</th><th>Provenance</th><th>Inscrit le</th><th>Dernière connexion</th><th class="num">Achats</th><th>Statut</th></tr>
+            <tr><th>Utilisateur</th><th>Provenance</th><th>Inscrit le</th><th>Dernière activité</th><th class="num">Achats</th><th>Statut</th></tr>
           </thead>
           <tbody>
             <tr v-for="u in data.results" :key="u.id" class="clickable" @click="navigateTo(`/admin/utilisateurs/${u.id}`)">
@@ -109,14 +155,16 @@ onMounted(load)
                 <small v-if="u.device_type" class="adm-sub dev"><AppIcon :name="DEVICE_ICONS[u.device_type] || 'globe'" :size="13" /> {{ DEVICE_LABELS[u.device_type] }}</small>
               </td>
               <td data-label="Inscrit le" class="nowrap">{{ dateTime(u.date_joined, false) }}</td>
-              <td data-label="Dernière connexion" class="nowrap">{{ u.last_login ? dateTime(u.last_login) : 'Jamais' }}</td>
+              <td data-label="Dernière activité" class="nowrap">{{ u.last_login ? dateTime(u.last_login) : (u.email_verified === false ? 'Non confirmé' : 'Jamais') }}</td>
               <td data-label="Achats" class="num">{{ num(u.purchases) }}</td>
               <td data-label="Statut" class="cell-wide">
                 <div class="tags">
                   <span v-if="!u.is_active" class="adm-tag bad">Désactivé</span>
                   <span v-else-if="u.is_subscribed" class="adm-tag good"><AppIcon name="crown" :size="12" /> Abonné</span>
                   <span v-else class="adm-tag">Gratuit</span>
-                  <span v-if="u.email_verified === false" class="adm-tag wait" title="Inscription jamais confirmée : aucun accès, suppression automatique après 48 h">Email non confirmé</span>
+                  <span v-if="u.email_verified === false" class="adm-tag wait" title="Inscription jamais confirmée : aucun accès, suppression automatique après 24 h">Email non confirmé</span>
+                  <span v-if="u.security?.state === 'locked'" class="adm-tag bad"><AppIcon name="lock" :size="12" /> Verrouillé</span>
+                  <span v-else-if="u.security?.state === 'blocked'" class="adm-tag wait"><AppIcon name="lock" :size="12" /> Bloqué</span>
                   <span v-if="u.role" class="adm-tag info"><AppIcon name="shield" :size="12" /> {{ u.role }}</span>
                 </div>
               </td>
@@ -137,4 +185,6 @@ onMounted(load)
 .name:hover { color: var(--primary); }
 .dev { display: inline-flex; align-items: center; gap: 4px; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.purge-count { margin-top: 12px; font-size: 1.05rem; }
+.purge-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 </style>

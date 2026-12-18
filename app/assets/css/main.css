@@ -11,6 +11,7 @@
   --header-h: 66px;
   --bottom-nav-h: 64px;
   --container: 1480px;
+  --sidebar-w: 0px;
   --pad: clamp(16px, 3.2vw, 32px);
   --gap: clamp(12px, 1.5vw, 22px);
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -86,6 +87,13 @@ p { margin: 0; }
 .section-head a:hover { color: var(--text); }
 .page { padding-top: calc(var(--header-h) + 20px); padding-bottom: calc(var(--bottom-nav-h) + 40px); min-height: 100dvh; }
 @media (min-width: 900px) { .page { padding-bottom: 72px; } }
+/* Ordinateur : menu latéral à gauche, éléments un peu plus grands. */
+@media (min-width: 900px) { :root { --sidebar-w: 232px; } }
+@media (min-width: 1280px) {
+  :root { --sidebar-w: 252px; --header-h: 72px; --container: 1640px; }
+  html { font-size: 17px; }
+}
+@media (min-width: 1700px) { html { font-size: 18px; } }
 
 /* Boutons */
 .btn {
