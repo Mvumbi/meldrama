@@ -9,22 +9,40 @@ import type { HomeData, SeriesSummary } from '~/utils/types'
 
 const api = useApi()
 
-// Affiches publiques du catalogue, chargées après l'affichage (n'ont aucun effet sur le formulaire).
-const { data: covers } = useAsyncData(
-  'auth-covers',
+// Grande image de série à gauche (catalogue public), chargée après l'affichage du formulaire.
+// En attendant (ou sans réseau), l'image de partage du site sert de fond.
+interface Feature { title: string; image: string }
+const { data: features } = useAsyncData(
+  'auth-features',
   async () => {
     const home = await api<HomeData>('catalog/home')
     const seen = new Set<number>()
-    const list: SeriesSummary[] = []
+    const list: Feature[] = []
     for (const section of home.sections) {
-      for (const s of section.series) {
-        if (s.cover_vertical && !seen.has(s.id)) { seen.add(s.id); list.push(s) }
+      for (const s of section.series as SeriesSummary[]) {
+        const image = s.cover_vertical || s.cover_horizontal
+        if (image && !seen.has(s.id)) { seen.add(s.id); list.push({ title: s.title, image }) }
       }
     }
-    return list.slice(0, 9)
+    if (!list.length) {
+      for (const b of home.banners) if (b.image) list.push({ title: b.title, image: b.image })
+    }
+    return list.slice(0, 4)
   },
-  { server: false, lazy: true, default: () => [] as SeriesSummary[] },
+  { server: false, lazy: true, default: () => [] as Feature[] },
 )
+// Les images défilent doucement (fondu toutes les 7 s) s'il y en a plusieurs.
+const current = ref(0)
+const loaded = ref<Record<number, boolean>>({})
+let rotation: ReturnType<typeof setInterval> | undefined
+onMounted(() => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  rotation = setInterval(() => {
+    if (features.value.length > 1) current.value = (current.value + 1) % features.value.length
+  }, 7000)
+})
+onBeforeUnmount(() => clearInterval(rotation))
+const featured = computed(() => features.value[current.value] || null)
 const year = new Date().getFullYear()
 const route = useRoute()
 const free = useRuntimeConfig().public.freeEpisodesHint
@@ -53,19 +71,22 @@ const perks = computed(() => [
   { icon: 'phone', text: 'Format vertical, épisodes de quelques minutes' },
   { icon: 'card', text: 'Mobile Money ou carte bancaire, sans engagement' },
 ])
-// Une affiche introuvable laisse simplement une case sombre, jamais une icône d'image cassée.
-function hideImage(e: Event) { (e.target as HTMLImageElement).style.visibility = 'hidden' }
+// Une image introuvable est simplement retirée (le fond reste visible), jamais d'icône cassée.
+function hideImage(e: Event) { (e.target as HTMLImageElement).style.display = 'none' }
 </script>
 
 <template>
   <div class="auth-layout">
     <aside class="panel" aria-hidden="true">
-      <div class="posters" :class="{ ready: covers.length >= 3 }">
-        <div v-for="(s, i) in covers" :key="s.id" class="poster" :style="{ '--d': `${i * 60}ms` }">
-          <img :src="s.cover_vertical!" alt="" loading="lazy" decoding="async" @error="hideImage">
-        </div>
-      </div>
+      <img class="hero-img fallback" src="/og-image.jpg" alt="" decoding="async">
+      <img
+        v-for="(f, i) in features" :key="f.image" class="hero-img" :class="{ on: i === current && loaded[i] }"
+        :src="f.image" alt="" decoding="async" @load="loaded[i] = true" @error="hideImage"
+      >
       <div class="panel-shade" />
+      <p v-if="featured && loaded[current]" class="now-showing">
+        <span class="dot" /> À l’affiche · <b>{{ featured.title }}</b>
+      </p>
       <div class="panel-text">
         <BrandLogo :size="44" />
         <p class="panel-kicker">{{ panel.kicker }}</p>
@@ -132,9 +153,11 @@ function hideImage(e: Event) { (e.target as HTMLImageElement).style.visibility =
 .auth-layout :deep(.btn-primary:hover:not([disabled])) { background: var(--primary-strong); box-shadow: none; }
 
 @media (min-width: 960px) {
-  .auth-layout { grid-template-columns: minmax(0, 1.05fr) minmax(440px, 1fr); }
+  /* Grand écran : la page ne défile plus ; l'image reste fixe, seul le formulaire défile s'il est long. */
+  .auth-layout { grid-template-columns: minmax(0, 1.05fr) minmax(440px, 1fr); height: 100dvh; overflow: hidden; }
+  .side { height: 100dvh; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .panel {
-    display: block; position: sticky; top: 0; height: 100dvh; overflow: hidden; color: #fff;
+    display: block; position: relative; height: 100dvh; overflow: hidden; color: #fff;
     /* Fond de marque, beau même avant (ou sans) les affiches du catalogue. */
     background:
       radial-gradient(60% 50% at 15% 10%, rgba(224, 38, 43, .55), transparent 70%),
@@ -142,20 +165,22 @@ function hideImage(e: Event) { (e.target as HTMLImageElement).style.visibility =
       radial-gradient(70% 60% at 50% 110%, rgba(120, 20, 60, .6), transparent 70%),
       #0b0b10;
   }
-  .posters {
-    position: absolute; inset: -40px -20px; display: grid; grid-template-columns: repeat(3, 1fr);
-    gap: 14px; transform: rotate(-4deg); align-content: center;
+  .hero-img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top;
+    opacity: 0; transform: scale(1.06); transition: opacity 1.2s ease, transform 8s ease-out;
   }
-  .poster {
-    aspect-ratio: 2 / 3; border-radius: 12px; overflow: hidden; background: #1a1a22;
-    opacity: 0; transition: opacity .5s ease var(--d);
+  .hero-img.on { opacity: 1; transform: scale(1); }
+  .hero-img.fallback { opacity: .55; transform: none; filter: saturate(1.1); }
+  .now-showing {
+    position: absolute; top: 28px; left: 48px; z-index: 2; margin: 0; display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 14px; border-radius: 999px; background: rgba(11, 11, 16, .55); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, .14); font-size: .82rem; color: rgba(255, 255, 255, .85);
   }
-  .posters.ready .poster { opacity: 1; }
-  .poster:nth-child(3n + 2) { transform: translateY(48px); }
-  .poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .now-showing b { color: #fff; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 4px rgba(224, 38, 43, .25); }
   .panel-shade {
     position: absolute; inset: 0;
-    background: linear-gradient(180deg, rgba(11, 11, 16, .35) 0%, rgba(11, 11, 16, .55) 45%, rgba(11, 11, 16, .94) 100%);
+    background: linear-gradient(180deg, rgba(11, 11, 16, .15) 0%, rgba(11, 11, 16, .3) 35%, rgba(11, 11, 16, .88) 62%, #0b0b10 82%);
   }
   .panel-text { position: absolute; left: 48px; right: 48px; bottom: 48px; display: grid; gap: 10px; }
   .panel-text :deep(.brand-name) { color: #fff; }
@@ -168,6 +193,6 @@ function hideImage(e: Event) { (e.target as HTMLImageElement).style.visibility =
   .home { visibility: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .poster { transition: none; }
+  .hero-img { transition: none; transform: none; }
 }
 </style>
