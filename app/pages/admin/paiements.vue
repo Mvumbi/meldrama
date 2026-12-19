@@ -129,7 +129,7 @@ async function pickLogo(op: Operator, event: Event) {
             <label><button type="button" role="switch" class="adm-switch" :aria-checked="c.is_active" @click="patchCountry(c, { is_active: !c.is_active })" /> Pays affiché</label>
             <label><button type="button" role="switch" class="adm-switch" :aria-checked="c.mobile_money_enabled" @click="patchCountry(c, { mobile_money_enabled: !c.mobile_money_enabled })" /> Mobile Money activé</label>
             <label class="digits">Chiffres du numéro
-              <input class="adm-input" type="number" min="6" max="13" :value="c.phone_digits" @change="patchCountry(c, { phone_digits: Number(($event.target as HTMLInputElement).value) })">
+              <input v-numeric="{ max: 2 }" class="adm-input" type="text" :value="c.phone_digits" @change="patchCountry(c, { phone_digits: Number(($event.target as HTMLInputElement).value) })">
             </label>
           </div>
           <ul class="ops">
@@ -144,7 +144,7 @@ async function pickLogo(op: Operator, event: Event) {
                 <small class="adm-sub">{{ op.payable ? `code ${op.code}` : 'Non proposé par le prestataire' }}</small>
               </div>
               <input
-                class="adm-input prefixes" :value="drafts[op.id] ?? op.prefixes" placeholder="Préfixes, ex. 06" aria-label="Préfixes"
+                v-numeric="{ max: 60, list: true }" class="adm-input prefixes" :value="drafts[op.id] ?? op.prefixes" placeholder="Préfixes, ex. 06" aria-label="Préfixes"
                 @input="drafts[op.id] = ($event.target as HTMLInputElement).value" @keydown.enter.prevent="savePrefixes(op)" @blur="savePrefixes(op)"
               >
               <button

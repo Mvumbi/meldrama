@@ -43,6 +43,8 @@ const RULES: Array<{ method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; pattern: RegEx
   { method: 'POST', pattern: /^admin\/episodes\/\d{1,9}\/(upload|upload-failed|refresh)\/$/ },
   { method: 'GET', pattern: /^admin\/users\/\d{1,9}\/$/ },
   { method: 'PATCH', pattern: /^admin\/users\/\d{1,9}\/$/ },
+  { method: 'POST', pattern: /^admin\/users\/$/ },
+  { method: 'DELETE', pattern: /^admin\/users\/\d{1,9}\/$/ },
   { method: 'POST', pattern: /^admin\/(roles|staff)\/$/ },
   { method: 'PATCH', pattern: /^admin\/(roles|staff)\/\d{1,9}\/$/ },
   { method: 'DELETE', pattern: /^admin\/(roles|staff)\/\d{1,9}\/$/ },

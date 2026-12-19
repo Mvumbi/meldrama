@@ -429,7 +429,7 @@ const JOB_LABEL: Record<string, string> = {
               <tr v-for="ep in episodes" :key="ep.id">
                 <td data-label="N°" class="cell-num">
                   <input
-                    class="adm-input mini num-input" type="number" min="1" max="9999" :value="ep.number"
+                    v-numeric="{ max: 4 }" class="adm-input mini num-input" type="text" :value="ep.number"
                     :disabled="!canManage" :aria-label="`Numéro de l'épisode ${ep.number}`" @change="saveNumber(ep, $event)"
                   >
                 </td>

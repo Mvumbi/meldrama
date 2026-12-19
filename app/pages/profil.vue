@@ -121,7 +121,8 @@ useSeoMeta({ title: 'Mon profil', robots: 'noindex' })
         </div>
         <div class="field">
           <label for="p-phone">Téléphone</label>
-          <input id="p-phone" v-model="form.phone" class="input" maxlength="20" inputmode="tel" autocomplete="tel">
+          <input id="p-phone" v-model="form.phone" v-numeric="{ max: 15, plus: true }" class="input" type="tel" autocomplete="tel" placeholder="+242061234567">
+          <p v-if="!errors.phone" class="field-help">Avec l’indicatif du pays, chiffres uniquement.</p>
           <p v-if="errors.phone" class="field-error">{{ errors.phone }}</p>
         </div>
         <p v-if="errors.global" class="alert alert-error">{{ errors.global }}</p>

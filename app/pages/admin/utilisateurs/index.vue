@@ -66,6 +66,28 @@ async function openPurge() {
     toast.show((e as Error).message, 'error')
   }
 }
+// Création d'un compte client
+const createOpen = ref(false)
+const createBusy = ref(false)
+const createErrors = ref<Record<string, string>>({})
+const createKey = ref(0)
+function openCreate() { createErrors.value = {}; createKey.value++; createOpen.value = true }
+async function createUser(value: Record<string, unknown>) {
+  createBusy.value = true
+  createErrors.value = {}
+  try {
+    const row = await api<UserRow>('admin/users', { method: 'POST', body: value })
+    toast.show('Compte créé.')
+    createOpen.value = false
+    await navigateTo(`/admin/utilisateurs/${row.id}`)
+  } catch (e) {
+    const err = e as ApiError
+    createErrors.value = Object.keys(err.fields || {}).length ? err.fields : { detail: err.message }
+  } finally {
+    createBusy.value = false
+  }
+}
+
 async function purge() {
   purging.value = true
   try {
@@ -122,7 +144,14 @@ async function purge() {
       <button v-if="admin.can('users.manage')" type="button" class="btn btn-ghost btn-sm" @click="openPurge">
         <AppIcon name="trash" :size="15" /> Inscriptions robots
       </button>
+      <button v-if="admin.can('users.manage')" type="button" class="btn btn-primary btn-sm" @click="openCreate">
+        <AppIcon name="plus" :size="15" /> Nouvel utilisateur
+      </button>
     </div>
+
+    <AppModal :open="createOpen" title="Créer un compte client" @close="createOpen = false">
+      <AdminUserForm :key="createKey" mode="create" :errors="createErrors" :busy="createBusy" @submit="createUser" @cancel="createOpen = false" />
+    </AppModal>
 
     <AppModal :open="purgeOpen" title="Supprimer les inscriptions jamais confirmées ?" @close="purgeOpen = false">
       <p class="muted">

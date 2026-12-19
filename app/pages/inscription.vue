@@ -114,7 +114,7 @@ useSeoMeta({ title: 'Créer un compte', robots: 'noindex' })
       <div class="field">
         <label for="code">Code de confirmation</label>
         <input
-          id="code" v-model="code" class="input code" :class="{ invalid: errors.code }" inputmode="numeric"
+          id="code" v-model="code" v-numeric="{ max: 6 }" class="input code" :class="{ invalid: errors.code }"
           autocomplete="one-time-code" maxlength="6" pattern="\d{6}" required autofocus
         >
         <p v-if="errors.code" class="field-error">{{ errors.code }}</p>

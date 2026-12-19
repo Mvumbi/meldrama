@@ -67,7 +67,7 @@ useSeoMeta({ title: 'Mot de passe oublié', robots: 'noindex' })
       <p v-if="info" class="alert alert-info">{{ info }}</p>
       <div class="field">
         <label for="code">Code à 6 chiffres</label>
-        <input id="code" v-model="code" class="input code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" required>
+        <input id="code" v-model="code" v-numeric="{ max: 6 }" class="input code" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" required>
       </div>
       <p v-if="error" class="alert alert-error">{{ error }}</p>
       <button class="btn btn-primary btn-block" :disabled="busy">Vérifier</button>

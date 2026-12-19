@@ -161,6 +161,30 @@ const phoneError = computed(() => {
   }
   return ''
 })
+/**
+ * Saisie du numéro : chiffres seulement, longueur limitée au format du pays choisi
+ * (ex. 9 chiffres au Congo, plus un 0 en tête toléré). Un numéro collé avec l'indicatif
+ * (+242…, 00242…) est ramené au numéro national.
+ */
+function onPhoneInput(event: Event) {
+  const input = event.target as HTMLInputElement
+  const c = country.value
+  let digits = input.value.replace(/\D/g, '')
+  if (c) {
+    const dial = c.dial_code.replace('+', '')
+    if (digits.startsWith(`00${dial}`)) digits = digits.slice(2 + dial.length)
+    else if (digits.startsWith(dial) && digits.length > c.phone_digits + 1) digits = digits.slice(dial.length)
+    const max = c.phone_digits + (digits.startsWith('0') ? 1 : 0)
+    digits = digits.slice(0, max)
+  } else {
+    digits = digits.slice(0, 15)
+  }
+  phone.value = digits
+  if (input.value !== digits) input.value = digits
+  error.value = ''
+}
+const phoneMaxDigits = computed(() => (country.value ? country.value.phone_digits : 15))
+
 const mmReady = computed(() => mmFlow.value === 'redirect' || Boolean(operator.value && nationalPhone.value && !phoneError.value))
 const phonePlaceholder = computed(() => (country.value ? '0'.repeat(country.value.phone_digits).replace(/(\d{2})(?=\d)/g, '$1 ') : ''))
 function initials(name: string) { return name.replace(/[^A-Za-zÀ-ÿ ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() }
@@ -366,12 +390,12 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
           <div class="phone-input" :class="{ invalid: phoneError }">
             <span class="dial">{{ country.flag }} {{ country.dial_code }}</span>
             <input
-              id="mm-phone" v-model="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="20"
-              :placeholder="phonePlaceholder" @blur="phoneTouched = true" @input="error = ''"
+              id="mm-phone" :value="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="20"
+              :placeholder="phonePlaceholder" @blur="phoneTouched = true" @input="onPhoneInput"
             >
           </div>
           <p v-if="phoneError" class="field-error" role="alert">{{ phoneError }}</p>
-          <p v-else class="field-help">Le numéro qui recevra la demande de paiement.</p>
+          <p v-else class="field-help">Le numéro qui recevra la demande de paiement ({{ phoneMaxDigits }} chiffres, sans l’indicatif).</p>
         </div>
       </template>
       <p class="secure muted">

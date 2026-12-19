@@ -193,7 +193,7 @@ function period(b: Banner) {
           <div class="adm-field"><label for="bn-end">Fin (facultatif)</label><input id="bn-end" v-model="form.ends_at" class="adm-input" type="datetime-local"></div>
         </div>
         <div class="two">
-          <div class="adm-field"><label for="bn-order">Ordre</label><input id="bn-order" v-model.number="form.order" class="adm-input" type="number" min="0" max="999"></div>
+          <div class="adm-field"><label for="bn-order">Ordre</label><input id="bn-order" v-model.number="form.order" v-numeric="{ max: 3 }" class="adm-input" type="text"></div>
           <label class="check"><input v-model="form.is_active" type="checkbox"> Active</label>
         </div>
         <p v-if="formError" class="adm-error" role="alert">{{ formError }}</p>

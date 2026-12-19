@@ -114,7 +114,7 @@ const usd = (n: number) => new Intl.NumberFormat('fr-FR', { minimumFractionDigit
           <label class="adm-field">
             <span class="lbl">1 $ =</span>
             <span class="with-unit">
-              <input v-model="rate" class="adm-input" inputmode="decimal" required aria-label="Taux : francs CFA pour 1 dollar">
+              <input v-model="rate" v-numeric="{ max: 6, decimal: true }" class="adm-input" required aria-label="Taux : francs CFA pour 1 dollar">
               <span class="unit">F CFA</span>
             </span>
           </label>
@@ -127,7 +127,7 @@ const usd = (n: number) => new Intl.NumberFormat('fr-FR', { minimumFractionDigit
           <label class="adm-field">
             <span class="lbl">RD Congo : 1 $ =</span>
             <span class="with-unit">
-              <input v-model="cdfRate" class="adm-input" inputmode="decimal" required aria-label="Taux : francs congolais pour 1 dollar">
+              <input v-model="cdfRate" v-numeric="{ max: 6, decimal: true }" class="adm-input" required aria-label="Taux : francs congolais pour 1 dollar">
               <span class="unit">FC</span>
             </span>
           </label>
@@ -159,7 +159,7 @@ const usd = (n: number) => new Intl.NumberFormat('fr-FR', { minimumFractionDigit
                 <td data-label="Prix affiché">
                   <span class="with-unit">
                     <input
-                      v-model="drafts[plan.code]" class="adm-input price-input" inputmode="decimal"
+                      v-model="drafts[plan.code]" v-numeric="{ max: 5, decimal: true }" class="adm-input price-input"
                       :aria-label="`Prix en dollars de l'offre ${plan.name}`" :disabled="busy === plan.code"
                       @change="savePrice(plan)" @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
                     >

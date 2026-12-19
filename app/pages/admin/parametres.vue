@@ -47,7 +47,7 @@ async function save() {
       <div class="row">
         <div class="adm-field">
           <label for="free-count">Épisodes gratuits par série</label>
-          <input id="free-count" v-model.number="free" class="adm-input" type="number" min="0" max="50" :disabled="!admin.can('series.manage')">
+          <input id="free-count" v-model.number="free" v-numeric="{ max: 2 }" class="adm-input" type="text" :disabled="!admin.can('series.manage')">
         </div>
         <button v-if="admin.can('series.manage')" type="submit" class="btn btn-primary" :disabled="busy || free === saved || free < 0 || free > 50">
           Enregistrer

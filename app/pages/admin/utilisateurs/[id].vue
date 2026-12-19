@@ -52,6 +52,59 @@ async function toggleActive() {
 }
 const isTeam = computed(() => Boolean(user.value?.role))
 
+// ---------------------------------------------------------------- Modifier / supprimer le compte
+const editOpen = ref(false)
+const editBusy = ref(false)
+const editErrors = ref<Record<string, string>>({})
+const editKey = ref(0)
+function openEdit() { editErrors.value = {}; editKey.value++; editOpen.value = true }
+async function saveUser(value: Record<string, unknown>) {
+  if (!user.value) return
+  if (!Object.keys(value).length) { editOpen.value = false; return }
+  editBusy.value = true
+  editErrors.value = {}
+  try {
+    const res = await api<{ changed: string[] }>(`admin/users/${user.value.id}`, { method: 'PATCH', body: value })
+    toast.show(res.changed.length
+      ? (res.changed.includes('email') || res.changed.includes('password')
+          ? 'Compte modifié. La personne a été déconnectée de tous ses appareils.'
+          : 'Compte modifié.')
+      : 'Aucune modification.')
+    editOpen.value = false
+    await load()
+  } catch (e) {
+    const err = e as ApiError
+    editErrors.value = Object.keys(err.fields || {}).length ? err.fields : { detail: err.message }
+  } finally {
+    editBusy.value = false
+  }
+}
+
+const deleteOpen = ref(false)
+const deleteConfirm = ref('')
+const deleteError = ref('')
+const deleteReady = computed(() => Boolean(user.value) && deleteConfirm.value.trim().toLowerCase() === user.value!.email.toLowerCase())
+async function deleteUser() {
+  if (!user.value || !deleteReady.value) return
+  busy.value = true
+  deleteError.value = ''
+  try {
+    const res = await api<{ mode: 'deleted' | 'anonymized' }>(`admin/users/${user.value.id}`, {
+      method: 'DELETE', body: { confirm: deleteConfirm.value.trim() },
+    })
+    toast.show(res.mode === 'deleted'
+      ? 'Compte supprimé définitivement.'
+      : 'Compte supprimé : données personnelles effacées, paiements conservés pour la comptabilité.')
+    deleteOpen.value = false
+    await navigateTo('/admin/utilisateurs')
+  } catch (e) {
+    const err = e as ApiError
+    deleteError.value = err.fields?.confirm || err.message
+  } finally {
+    busy.value = false
+  }
+}
+
 // ---------------------------------------------------------------- Sécurité du compte (comme l'admin Django)
 const lockOpen = ref(false)
 const lockReason = ref('')
@@ -150,17 +203,48 @@ const lastSeen = computed(() => {
             <span v-else-if="user.security.state === 'blocked'" class="adm-tag wait"><AppIcon name="lock" :size="12" /> Bloqué {{ user.security.minutes }} min</span>
             <span v-if="!user.email_verified" class="adm-tag wait">Email non confirmé</span>
             <span v-if="user.auth_providers?.includes('google')" class="adm-tag g-tag" title="Connexion avec Google"><GoogleMark /> Google</span>
-            <span v-if="user.has_password === false" class="adm-tag" title="Compte créé avec Google, sans mot de passe">Sans mot de passe</span>
+            <span v-if="user.has_password === false" class="adm-tag" title="Aucun mot de passe : la personne en définit un avec « Mot de passe oublié »">Sans mot de passe</span>
           </div>
         </div>
-        <button
-          v-if="admin.can('users.manage') && !isTeam"
-          type="button" class="btn btn-sm" :class="user.is_active ? 'btn-ghost danger' : 'btn-primary'"
-          @click="user.is_active ? (confirmOpen = true) : toggleActive()"
-        >
-          {{ user.is_active ? 'Désactiver le compte' : 'Réactiver le compte' }}
-        </button>
+        <div v-if="admin.can('users.manage') && !isTeam" class="head-actions">
+          <button type="button" class="btn btn-ghost btn-sm" @click="openEdit"><AppIcon name="edit" :size="15" /> Modifier</button>
+          <button
+            type="button" class="btn btn-sm" :class="user.is_active ? 'btn-ghost danger' : 'btn-primary'"
+            @click="user.is_active ? (confirmOpen = true) : toggleActive()"
+          >
+            {{ user.is_active ? 'Désactiver' : 'Réactiver' }}
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm danger" @click="deleteConfirm = ''; deleteError = ''; deleteOpen = true">
+            <AppIcon name="trash" :size="15" /> Supprimer
+          </button>
+        </div>
       </section>
+
+      <AppModal :open="editOpen" title="Modifier le compte" @close="editOpen = false">
+        <AdminUserForm
+          :key="editKey" mode="edit" :errors="editErrors" :busy="editBusy" :has-password="user.has_password"
+          :initial="{ email: user.email, full_name: user.full_name, phone: user.phone, email_verified: user.email_verified }"
+          @submit="saveUser" @cancel="editOpen = false"
+        />
+      </AppModal>
+
+      <AppModal :open="deleteOpen" title="Supprimer ce compte ?" @close="deleteOpen = false">
+        <div class="del">
+          <p class="alert alert-error">
+            Action définitive. Le compte, son historique et sa liste sont supprimés, et la personne est déconnectée partout.
+            S’il a déjà payé, les paiements sont conservés pour la comptabilité mais son email, son nom et son téléphone sont effacés.
+          </p>
+          <div class="adm-field">
+            <label for="del-confirm">Pour confirmer, saisissez l’adresse email du compte : <b>{{ user.email }}</b></label>
+            <input id="del-confirm" v-model="deleteConfirm" class="adm-input" type="email" autocomplete="off" maxlength="254" :placeholder="user.email">
+          </div>
+          <p v-if="deleteError" class="field-error">{{ deleteError }}</p>
+          <div class="del-actions">
+            <button type="button" class="btn btn-ghost" @click="deleteOpen = false">Annuler</button>
+            <button type="button" class="btn btn-primary danger-btn" :disabled="busy || !deleteReady" @click="deleteUser">Supprimer définitivement</button>
+          </div>
+        </div>
+      </AppModal>
 
       <section class="adm-kpis adm-section">
         <AdminKpi label="Inscrit le" icon="user" :value="dateTime(user.date_joined, false)" />
@@ -273,7 +357,7 @@ const lastSeen = computed(() => {
       </div>
       <div class="field">
         <label for="gift-days">Durée (jours)</label>
-        <input id="gift-days" v-model.number="gift.days" class="input" type="number" min="1" max="366">
+        <input id="gift-days" v-model.number="gift.days" v-numeric="{ max: 3 }" class="input" type="text">
         <p class="field-help">S'ajoute après l'accès en cours, s'il y en a un.</p>
       </div>
       <div class="field">
@@ -329,4 +413,9 @@ html.theme-dark .danger { color: #ff7b7b; }
 html.theme-dark .link-danger { color: #ff7b7b; }
 .g-tag { display: inline-flex; align-items: center; gap: 4px; }
 .g-tag svg { width: 12px; height: 12px; }
+.head-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.del { display: flex; flex-direction: column; gap: 14px; }
+.del-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.danger-btn { background: #c41e23 !important; }
+.field-error { color: var(--primary); font-size: .85rem; margin: 0; }
 </style>
