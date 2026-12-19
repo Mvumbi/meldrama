@@ -24,15 +24,13 @@ const benefits = [
 function perDay(plan: Plan) {
   return (plan.price_usd ?? plan.price) / Math.max(1, plan.duration_days)
 }
-function perDayLabel(plan: Plan) {
-  return plan.price_usd ? formatUsd(perDay(plan)) : formatPrice(Math.round(perDay(plan)), plan.currency)
-}
 const best = computed(() => [...plans.value].sort((a, b) => perDay(a) - perDay(b))[0]?.code)
 const longest = computed(() => [...plans.value].sort((a, b) => b.duration_days - a.duration_days)[0]?.code)
-/** Offres d'un mois ou plus : prix ramené au mois ; offres courtes : prix par jour. */
-function compareLabel(plan: Plan) {
-  if (plan.duration_days >= 28 && plan.price_per_month_usd) return `soit ${formatUsd(plan.price_per_month_usd)} / mois`
-  return `environ ${perDayLabel(plan)} / jour`
+/** Icône de l'offre selon sa durée. */
+function planIcon(plan: Plan) {
+  if (plan.duration_days >= 360) return 'crown'
+  if (plan.duration_days >= 28) return 'sparkles'
+  return 'play'
 }
 
 function choose(plan: Plan) {
@@ -71,17 +69,27 @@ useSeoMeta({ title: 'Premium', description: 'Débloque toutes les séries MelDra
 
     <div v-if="status === 'pending'" class="plans"><div v-for="i in 3" :key="i" class="skeleton plan-skel" /></div>
     <div v-else v-reveal="{ selector: '.plan', stagger: 0.1 }" class="plans">
-      <article v-for="plan in plans" :key="plan.code" class="plan card" :class="{ best: plan.code === best }">
-        <span v-if="plan.code === best && plans.length > 1" class="badge badge-gold best-badge">Meilleure offre</span>
-        <span v-else-if="plan.code === longest && plans.length > 1" class="badge badge-new best-badge">Tranquille toute l’année</span>
-        <h2>{{ plan.name }} <span v-if="plan.savings_percent" class="save">−{{ plan.savings_percent }} %</span></h2>
-        <p class="price">{{ planPrice(plan) }} <span class="per">/ {{ planDuration(plan.duration_days) }}</span></p>
-        <p v-if="plan.price_usd" class="local">
-          soit <b>{{ formatPrice(plan.price, plan.currency) }}</b> <span class="faint">(XAF · XOF)</span>
-          <template v-if="plan.local_prices?.CDF"> · <b>{{ formatPrice(plan.local_prices.CDF, 'CDF') }}</b> <span class="faint">(RDC)</span></template>
+      <article v-for="plan in plans" :key="plan.code" class="plan" :class="{ best: plan.code === best }">
+        <span v-if="plan.code === best && plans.length > 1" class="badge badge-gold ribbon">Meilleure offre</span>
+        <span v-else-if="plan.code === longest && plans.length > 1" class="badge badge-new ribbon">Tranquille toute l’année</span>
+
+        <header class="plan-head">
+          <span class="plan-icon"><AppIcon :name="planIcon(plan)" :size="20" /></span>
+          <h2>{{ plan.name }}</h2>
+          <span v-if="plan.savings_percent" class="save">−{{ plan.savings_percent }} %</span>
+        </header>
+
+        <p class="price">
+          <span class="amount">{{ planPrice(plan) }}</span>
+          <span class="per">/ {{ planDuration(plan.duration_days) }}</span>
         </p>
-        <p class="muted">{{ plan.duration_days }} jours d’accès · {{ compareLabel(plan) }}</p>
-        <button type="button" class="btn btn-block" :class="plan.code === best ? 'btn-primary' : 'btn-ghost'" @click="choose(plan)">
+
+        <ul v-if="plan.price_usd" class="locals" aria-label="Montant en Mobile Money">
+          <li><b>{{ formatPrice(plan.price, plan.currency) }}</b><span>XAF · XOF</span></li>
+          <li v-if="plan.local_prices?.CDF"><b>{{ formatPrice(plan.local_prices.CDF, 'CDF') }}</b><span>RDC</span></li>
+        </ul>
+
+        <button type="button" class="btn btn-block cta" :class="plan.code === best ? 'btn-primary' : 'btn-ghost'" @click="choose(plan)">
           {{ auth.isSubscribed.value ? 'Prolonger' : 'S’abonner' }}
         </button>
       </article>
@@ -104,19 +112,42 @@ useSeoMeta({ title: 'Premium', description: 'Débloque toutes les séries MelDra
 .benefits { list-style: none; padding: 0; margin: 24px 0; display: grid; gap: 10px; grid-template-columns: 1fr; }
 .benefits li { display: flex; align-items: center; gap: 12px; font-weight: 600; }
 .b-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: rgba(224, 38, 43, .12); color: var(--primary); flex-shrink: 0; }
-.plans { display: grid; gap: 14px; grid-template-columns: 1fr; }
-.plan { position: relative; padding: 22px; display: flex; flex-direction: column; gap: 8px; }
-.plan.best { border: 2px solid var(--primary); }
-.best-badge { position: absolute; top: -11px; right: 16px; }
-.price { font-size: 2rem; font-weight: 850; letter-spacing: -.02em; }
-.per { font-size: 1rem; font-weight: 650; color: var(--muted); letter-spacing: 0; }
-.save { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; font-size: .78rem; font-weight: 800; vertical-align: middle; color: #fff; background: #2e9d4f; }
-.local { font-size: .95rem; margin-top: -4px; }
-.plan .btn { margin-top: 10px; }
-.plan-skel { height: 200px; border-radius: var(--radius-lg); }
+.plans { display: grid; gap: 16px; grid-template-columns: 1fr; margin-top: 8px; }
+.plan {
+  position: relative; display: flex; flex-direction: column; gap: 14px; padding: 22px 20px 20px;
+  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface);
+  transition: transform .2s, border-color .2s, box-shadow .2s;
+}
+.plan:hover { border-color: rgba(224, 38, 43, .55); box-shadow: 0 10px 28px rgba(0, 0, 0, .18); }
+.plan.best { border: 2px solid var(--primary); background: linear-gradient(180deg, rgba(224, 38, 43, .08), var(--surface) 55%); }
+.ribbon { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.plan-head { display: flex; align-items: center; gap: 10px; }
+.plan-head h2 { font-size: 1.15rem; font-weight: 800; margin: 0; flex: 1; min-width: 0; }
+.plan-icon { width: 38px; height: 38px; flex-shrink: 0; border-radius: 12px; display: grid; place-items: center; background: rgba(224, 38, 43, .12); color: var(--primary); }
+.plan.best .plan-icon { background: var(--gold-gradient); color: #1b1200; }
+.save { padding: 3px 9px; border-radius: 999px; font-size: .78rem; font-weight: 800; color: #fff; background: #2e9d4f; white-space: nowrap; }
+.price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin: 0; }
+.amount { font-size: 2.1rem; font-weight: 850; letter-spacing: -.02em; line-height: 1.05; }
+.per { font-size: .95rem; font-weight: 650; color: var(--muted); }
+.locals { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.locals li { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 10px; border-radius: 10px; background: var(--surface-2); font-size: .85rem; }
+.locals span { color: var(--faint); font-size: .75rem; font-weight: 700; }
+.cta { margin-top: auto; }
+.plan-skel { height: 230px; border-radius: var(--radius-lg); }
 .secure { display: flex; gap: 8px; align-items: center; justify-content: center; text-align: center; margin-top: 22px; font-size: .85rem; }
 @media (min-width: 640px) {
   .benefits { grid-template-columns: 1fr 1fr; }
-  .plans { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+}
+/* Tablette et PC : les offres côte à côte, même hauteur, bouton aligné en bas. */
+@media (min-width: 760px) {
+  .plans { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 18px; margin-top: 18px; }
+  .plan { padding: 28px 22px 22px; }
+  .plan.best { transform: translateY(-6px); }
+  .plan:hover { transform: translateY(-3px); }
+  .plan.best:hover { transform: translateY(-8px); }
+}
+@media (max-width: 380px) {
+  .plan { padding: 20px 16px 16px; }
+  .amount { font-size: 1.8rem; }
 }
 </style>

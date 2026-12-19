@@ -323,7 +323,7 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
           <span class="flag">{{ c.flag }}</span>
           <span class="grow">
             <b>{{ c.name }}</b>
-            <small>{{ c.dial_code }} · Mobile Money<template v-if="c.operators.length"> ({{ c.operators.map((o) => o.name).join(', ') }})</template></small>
+            <small>{{ c.dial_code }}</small>
           </span>
           <AppIcon name="chevron-right" :size="18" />
         </button>
@@ -416,14 +416,16 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
 .method.static { cursor: default; border-color: var(--primary); }
 .method-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(224, 38, 43, .12); color: var(--primary); }
 .link-back { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; color: var(--muted); font-weight: 600; cursor: pointer; padding: 0; align-self: flex-start; }
-.operators { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.operators { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
 .operator {
-  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 8px; border-radius: 14px; cursor: pointer;
-  border: 1px solid var(--border); background: var(--bg-soft); font-size: .82rem; font-weight: 650; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 8px; border-radius: 16px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--bg-soft); color: var(--text); font: inherit; font-size: .86rem; font-weight: 650; text-align: center;
+  transition: border-color .15s, background .15s;
 }
-.operator.active { border: 2px solid var(--primary); background: rgba(224, 38, 43, .08); }
-.op-logo { width: 44px; height: 44px; border-radius: 12px; object-fit: contain; background: #fff; }
-.op-fallback { display: grid; place-items: center; color: #fff; font-weight: 800; }
+.operator:hover { border-color: var(--primary); }
+.operator.active { border: 2px solid var(--primary); background: rgba(224, 38, 43, .08); padding: 13px 7px; }
+.op-logo { width: 64px; height: 64px; border-radius: 16px; object-fit: contain; background: #fff; padding: 4px; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.op-fallback { display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 1.1rem; padding: 0; }
 .phone-input { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden; }
 .phone-input:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(224, 38, 43, .2); }
 .phone-input.invalid { border-color: var(--primary); }
