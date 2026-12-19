@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import type { NuxtError } from '#app'
 
-/**
- * Pages d'erreur HTTP aux couleurs de MelDrama (404, 403, 401, 429, 500, 503…).
- * Le détail technique n'est jamais affiché : seulement un message clair et les bonnes actions.
- */
+
 const props = defineProps<{ error: NuxtError }>()
 const { isDark } = useTheme()
 const route = useRoute()
