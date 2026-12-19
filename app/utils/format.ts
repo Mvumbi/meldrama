@@ -16,6 +16,14 @@ export function planPrice(plan: { price: number; currency: string; price_usd?: n
   return plan.price_usd ? formatUsd(plan.price_usd) : formatPrice(plan.price, plan.currency)
 }
 
+/** Durée lisible d'une offre : « 7 jours », « 1 mois », « 1 an ». */
+export function planDuration(days: number) {
+  if (days >= 360 && days <= 366) return '1 an'
+  if (days >= 28 && days <= 31) return '1 mois'
+  if (days % 365 === 0) return `${days / 365} ans`
+  return `${days} jours`
+}
+
 export function formatDate(value: string | null | undefined, withTime = false) {
   if (!value) return ''
   const date = new Date(value)

@@ -28,6 +28,12 @@ function perDayLabel(plan: Plan) {
   return plan.price_usd ? formatUsd(perDay(plan)) : formatPrice(Math.round(perDay(plan)), plan.currency)
 }
 const best = computed(() => [...plans.value].sort((a, b) => perDay(a) - perDay(b))[0]?.code)
+const longest = computed(() => [...plans.value].sort((a, b) => b.duration_days - a.duration_days)[0]?.code)
+/** Offres d'un mois ou plus : prix ramené au mois ; offres courtes : prix par jour. */
+function compareLabel(plan: Plan) {
+  if (plan.duration_days >= 28 && plan.price_per_month_usd) return `soit ${formatUsd(plan.price_per_month_usd)} / mois`
+  return `environ ${perDayLabel(plan)} / jour`
+}
 
 function choose(plan: Plan) {
   if (!auth.isLoggedIn.value) {
@@ -38,7 +44,7 @@ function choose(plan: Plan) {
   open.value = true
 }
 
-useSeoMeta({ title: 'Premium', description: 'Débloque toutes les séries MelDrama avec un abonnement à la semaine ou au mois.' })
+useSeoMeta({ title: 'Premium', description: 'Débloque toutes les séries MelDrama avec un abonnement à la semaine, au mois ou à l’année, sans engagement.' })
 </script>
 
 <template>
@@ -63,17 +69,18 @@ useSeoMeta({ title: 'Premium', description: 'Débloque toutes les séries MelDra
       <li v-for="b in benefits" :key="b.text"><span class="b-icon"><AppIcon :name="b.icon" :size="18" /></span>{{ b.text }}</li>
     </ul>
 
-    <div v-if="status === 'pending'" class="plans"><div v-for="i in 2" :key="i" class="skeleton plan-skel" /></div>
+    <div v-if="status === 'pending'" class="plans"><div v-for="i in 3" :key="i" class="skeleton plan-skel" /></div>
     <div v-else v-reveal="{ selector: '.plan', stagger: 0.1 }" class="plans">
       <article v-for="plan in plans" :key="plan.code" class="plan card" :class="{ best: plan.code === best }">
         <span v-if="plan.code === best && plans.length > 1" class="badge badge-gold best-badge">Meilleure offre</span>
-        <h2>{{ plan.name }}</h2>
-        <p class="price">{{ planPrice(plan) }}</p>
+        <span v-else-if="plan.code === longest && plans.length > 1" class="badge badge-new best-badge">Tranquille toute l’année</span>
+        <h2>{{ plan.name }} <span v-if="plan.savings_percent" class="save">−{{ plan.savings_percent }} %</span></h2>
+        <p class="price">{{ planPrice(plan) }} <span class="per">/ {{ planDuration(plan.duration_days) }}</span></p>
         <p v-if="plan.price_usd" class="local">
           soit <b>{{ formatPrice(plan.price, plan.currency) }}</b> <span class="faint">(XAF · XOF)</span>
           <template v-if="plan.local_prices?.CDF"> · <b>{{ formatPrice(plan.local_prices.CDF, 'CDF') }}</b> <span class="faint">(RDC)</span></template>
         </p>
-        <p class="muted">{{ plan.duration_days }} jours · environ {{ perDayLabel(plan) }} / jour</p>
+        <p class="muted">{{ plan.duration_days }} jours d’accès · {{ compareLabel(plan) }}</p>
         <button type="button" class="btn btn-block" :class="plan.code === best ? 'btn-primary' : 'btn-ghost'" @click="choose(plan)">
           {{ auth.isSubscribed.value ? 'Prolonger' : 'S’abonner' }}
         </button>
@@ -102,6 +109,8 @@ useSeoMeta({ title: 'Premium', description: 'Débloque toutes les séries MelDra
 .plan.best { border: 2px solid var(--primary); }
 .best-badge { position: absolute; top: -11px; right: 16px; }
 .price { font-size: 2rem; font-weight: 850; letter-spacing: -.02em; }
+.per { font-size: 1rem; font-weight: 650; color: var(--muted); letter-spacing: 0; }
+.save { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; font-size: .78rem; font-weight: 800; vertical-align: middle; color: #fff; background: #2e9d4f; }
 .local { font-size: .95rem; margin-top: -4px; }
 .plan .btn { margin-top: 10px; }
 .plan-skel { height: 200px; border-radius: var(--radius-lg); }

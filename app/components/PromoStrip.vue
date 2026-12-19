@@ -9,7 +9,7 @@ const mounted = useMounted()
     <span class="gift"><AppIcon name="crown" :size="24" /></span>
     <span class="text">
       <b>Débloque toutes les séries</b>
-      <span>Les 2 premiers épisodes sont gratuits · Abonnement à la semaine ou au mois, sans engagement</span>
+      <span>Les 2 premiers épisodes sont gratuits · Abonnement à la semaine, au mois ou à l’année, sans engagement</span>
     </span>
     <span class="btn btn-primary btn-sm go">S’abonner</span>
   </NuxtLink>

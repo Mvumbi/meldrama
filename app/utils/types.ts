@@ -63,6 +63,11 @@ export interface Plan {
   price_usd?: number
   display_currency?: string
   local_prices?: { XAF: number; XOF: number; CDF?: number }
+  /** Comparaison entre offres, calculée par le serveur */
+  price_per_day_usd?: number
+  price_per_month_usd?: number
+  /** Économie réelle par rapport à l'offre la plus courte (0 si aucune) */
+  savings_percent?: number
 }
 
 export interface Playback { episode_id: number; series_slug: string; number: number; duration_seconds: number; hls_url: string; view_token?: string }
