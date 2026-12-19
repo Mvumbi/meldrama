@@ -13,6 +13,8 @@ const year = new Date().getFullYear()
         <NuxtLink to="/premium">Premium</NuxtLink>
         <NuxtLink to="/application">Application</NuxtLink>
         <a :href="`mailto:${config.public.contactEmail}`">Contact</a>
+        <NuxtLink to="/confidentialite">Confidentialité</NuxtLink>
+        <NuxtLink to="/conditions">Conditions</NuxtLink>
         <a v-if="config.public.facebookUrl" :href="config.public.facebookUrl" target="_blank" rel="noopener noreferrer">Facebook</a>
         <a v-if="config.public.tiktokUrl" :href="config.public.tiktokUrl" target="_blank" rel="noopener noreferrer">TikTok</a>
         <a v-if="config.public.instagramUrl" :href="config.public.instagramUrl" target="_blank" rel="noopener noreferrer">Instagram</a>

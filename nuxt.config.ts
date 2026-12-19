@@ -48,6 +48,9 @@ export default defineNuxtConfig({
       // Vides = bouton « Bientôt disponible ».
       appStoreUrl: '',
       playStoreUrl: '',
+      // « Continuer avec Google » : identifiant client OAuth Web (public). Vide = bouton masqué.
+      // NUXT_PUBLIC_GOOGLE_CLIENT_ID=xxxx.apps.googleusercontent.com
+      googleClientId: '',
     },
   },
 
@@ -104,6 +107,9 @@ export default defineNuxtConfig({
       // Limite générale de l'API du site, par adresse IP.
       security: { rateLimiter: { tokensPerInterval: 240, interval: 60_000 } },
     },
+    // Pages avec « Continuer avec Google » : la fenêtre Google doit pouvoir répondre à la page.
+    '/connexion': { security: { headers: { crossOriginOpenerPolicy: 'same-origin-allow-popups' } } },
+    '/inscription': { security: { headers: { crossOriginOpenerPolicy: 'same-origin-allow-popups' } } },
     // Connexion, inscription, mot de passe : limite stricte contre la force brute.
     '/api/auth/**': {
       security: { rateLimiter: { tokensPerInterval: 20, interval: 60_000 } },
@@ -152,13 +158,16 @@ export default defineNuxtConfig({
         'object-src': ["'none'"],
         'frame-ancestors': ["'none'"],
         'form-action': ["'self'"],
-        'script-src': ["'self'", "'strict-dynamic'", "'nonce-{{nonce}}'"],
+        'script-src': ["'self'", "'strict-dynamic'", "'nonce-{{nonce}}'", 'https://accounts.google.com/gsi/client'],
         'script-src-attr': ["'none'"],
-        'style-src': ["'self'", "'unsafe-inline'"],
+        // Google Identity Services (bouton « Continuer avec Google ») : script chargé par l'application
+        // (autorisé par 'strict-dynamic'), feuille de style, fenêtre intégrée et appels de Google.
+        'style-src': ["'self'", "'unsafe-inline'", 'https://accounts.google.com/gsi/style'],
+        'frame-src': ['https://accounts.google.com/gsi/'],
         'font-src': ["'self'", 'data:'],
         'img-src': ["'self'", 'data:', 'blob:', apiOrigin, 'https:'],
         'media-src': ["'self'", 'blob:', apiOrigin, ...videoOrigins],
-        'connect-src': ["'self'", apiOrigin, ...videoOrigins],
+        'connect-src': ["'self'", apiOrigin, 'https://accounts.google.com/gsi/', ...videoOrigins],
         'worker-src': ["'self'", 'blob:'],
         'manifest-src': ["'self'"],
         'upgrade-insecure-requests': isHttpsSite,

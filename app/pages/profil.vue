@@ -78,6 +78,7 @@ useSeoMeta({ title: 'Mon profil', robots: 'noindex' })
           <div class="r who">
             <h1>{{ auth.user.value.full_name || 'Mon profil' }}</h1>
             <p class="muted email">{{ auth.user.value.email }}</p>
+            <span v-if="auth.user.value.auth_providers?.includes('google')" class="linked"><GoogleMark /> Compte relié à Google</span>
           </div>
         </section>
 
@@ -99,8 +100,12 @@ useSeoMeta({ title: 'Mon profil', robots: 'noindex' })
         <div class="card menu">
           <NuxtLink v-if="auth.user.value?.has_dashboard" to="/admin" class="menu-item"><AppIcon name="chart" :size="20" /> Tableau de bord <AppIcon name="chevron-right" :size="18" class="end" /></NuxtLink>
           <button type="button" class="menu-item" @click="openEdit"><AppIcon name="edit" :size="20" /> Modifier mon profil <AppIcon name="chevron-right" :size="18" class="end" /></button>
-          <button type="button" class="menu-item" @click="errors = {}; passwordOpen = true"><AppIcon name="key" :size="20" /> Changer mon mot de passe <AppIcon name="chevron-right" :size="18" class="end" /></button>
+          <button v-if="auth.user.value.has_password !== false" type="button" class="menu-item" @click="errors = {}; passwordOpen = true"><AppIcon name="key" :size="20" /> Changer mon mot de passe <AppIcon name="chevron-right" :size="18" class="end" /></button>
+          <!-- Compte créé avec Google : pas encore de mot de passe, on en définit un avec un code reçu par email. -->
+          <NuxtLink v-else to="/mot-de-passe-oublie" class="menu-item"><AppIcon name="key" :size="20" /> Définir un mot de passe <AppIcon name="chevron-right" :size="18" class="end" /></NuxtLink>
           <button type="button" class="menu-item" @click="toggle"><AppIcon :name="isDark ? 'sun' : 'moon'" :size="20" /> {{ isDark ? 'Passer en mode clair' : 'Passer en mode sombre' }}</button>
+          <NuxtLink to="/confidentialite" class="menu-item"><AppIcon name="shield" :size="20" /> Confidentialité <AppIcon name="chevron-right" :size="18" class="end" /></NuxtLink>
+          <NuxtLink to="/conditions" class="menu-item"><AppIcon name="info" :size="20" /> Conditions d’utilisation <AppIcon name="chevron-right" :size="18" class="end" /></NuxtLink>
           <button type="button" class="menu-item danger" @click="logout"><AppIcon name="logout" :size="20" /> Se déconnecter</button>
         </div>
       </template>
@@ -183,4 +188,6 @@ useSeoMeta({ title: 'Mon profil', robots: 'noindex' })
 }
 .spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--primary); animation: spin .8s linear infinite; display: inline-block; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.linked { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); font-size: .78rem; font-weight: 650; color: var(--muted); }
+.linked :deep(svg) { width: 14px; height: 14px; }
 </style>

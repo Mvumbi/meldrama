@@ -8,6 +8,7 @@ interface UserRow {
   id: number; email: string; full_name: string; phone: string; date_joined: string; last_login: string | null
   is_active: boolean; is_subscribed: boolean; purchases: number; country_code: string; city: string
   email_verified?: boolean
+  auth_providers?: string[]
   security?: { state: 'ok' | 'blocked' | 'locked'; minutes?: number }
   device_type: string; role: string
 }
@@ -96,6 +97,7 @@ async function purge() {
         <option value="never_bought">N'ont jamais acheté</option>
         <option value="unverified">Email non confirmé</option>
         <option value="locked">Bloqués ou verrouillés</option>
+        <option value="google">Inscrits avec Google</option>
       </select>
       <select v-model="joined" class="adm-input adm-select" aria-label="Date d'inscription">
         <option value="">Toutes les inscriptions</option>
@@ -165,6 +167,7 @@ async function purge() {
                   <span v-if="u.email_verified === false" class="adm-tag wait" title="Inscription jamais confirmée : aucun accès, suppression automatique après 24 h">Email non confirmé</span>
                   <span v-if="u.security?.state === 'locked'" class="adm-tag bad"><AppIcon name="lock" :size="12" /> Verrouillé</span>
                   <span v-else-if="u.security?.state === 'blocked'" class="adm-tag wait"><AppIcon name="lock" :size="12" /> Bloqué</span>
+                  <span v-if="u.auth_providers?.includes('google')" class="adm-tag g-tag" title="Connexion avec Google"><GoogleMark /> Google</span>
                   <span v-if="u.role" class="adm-tag info"><AppIcon name="shield" :size="12" /> {{ u.role }}</span>
                 </div>
               </td>
@@ -187,4 +190,6 @@ async function purge() {
 .tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .purge-count { margin-top: 12px; font-size: 1.05rem; }
 .purge-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.g-tag { display: inline-flex; align-items: center; gap: 4px; }
+.g-tag svg { width: 12px; height: 12px; }
 </style>

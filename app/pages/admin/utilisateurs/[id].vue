@@ -7,6 +7,8 @@ interface Detail {
   id: number; email: string; full_name: string; phone: string; date_joined: string; last_login: string | null
   is_active: boolean; is_subscribed: boolean; purchases: number; role: string; series_started: number
   email_verified: boolean
+  auth_providers?: string[]
+  has_password?: boolean
   security: { state: 'ok' | 'blocked' | 'locked'; since?: string; reason?: string; until?: string; minutes?: number; failed_attempts?: number }
   subscriptions: Array<{ id: number; plan: string; start_at: string; end_at: string; source: string; amount_paid: number; active: boolean }>
   transactions: Array<{ id: string; created_at: string; plan: string; series: { title: string } | null; method_label: string; operator: string; amount: number; currency: string; status: string; status_label: string }>
@@ -147,6 +149,8 @@ const lastSeen = computed(() => {
             <span v-if="user.security.state === 'locked'" class="adm-tag bad"><AppIcon name="lock" :size="12" /> Verrouillé</span>
             <span v-else-if="user.security.state === 'blocked'" class="adm-tag wait"><AppIcon name="lock" :size="12" /> Bloqué {{ user.security.minutes }} min</span>
             <span v-if="!user.email_verified" class="adm-tag wait">Email non confirmé</span>
+            <span v-if="user.auth_providers?.includes('google')" class="adm-tag g-tag" title="Connexion avec Google"><GoogleMark /> Google</span>
+            <span v-if="user.has_password === false" class="adm-tag" title="Compte créé avec Google, sans mot de passe">Sans mot de passe</span>
           </div>
         </div>
         <button
@@ -323,4 +327,6 @@ html.theme-dark .danger { color: #ff7b7b; }
 .sub-right { display: inline-flex; align-items: center; gap: 10px; }
 .link-danger { background: none; border: 0; padding: 0; color: #c62828; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
 html.theme-dark .link-danger { color: #ff7b7b; }
+.g-tag { display: inline-flex; align-items: center; gap: 4px; }
+.g-tag svg { width: 12px; height: 12px; }
 </style>

@@ -31,6 +31,8 @@ export default defineEventHandler(async (event) => {
   add('/explorer', '0.8', 'daily')
   add('/premium', '0.6', 'monthly')
   add('/application', '0.6', 'monthly')
+  add('/confidentialite', '0.3', 'yearly')
+  add('/conditions', '0.3', 'yearly')
 
   try {
     // Catégories

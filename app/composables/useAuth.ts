@@ -37,6 +37,14 @@ export function useAuth() {
     setUser(data.user)
   }
 
+  /** Connexion ou inscription avec Google (jeton d'identité vérifié par l'API). */
+  async function loginWithGoogle(credential: string) {
+    const api = useApi()
+    const data = await api<{ user: User; created?: boolean }>('auth/google', { method: 'POST', body: { credential } })
+    setUser(data.user)
+    return { created: Boolean(data.created) }
+  }
+
   /** Inscription. Renvoie l'adresse à confirmer quand un code a été envoyé par email. */
   async function register(email: string, password: string, fullName: string, website = '') {
     const api = useApi()
@@ -68,5 +76,5 @@ export function useAuth() {
     }
   }
 
-  return { user, ready, version, isLoggedIn, isSubscribed, refresh, login, register, verifyEmail, resendCode, logout, setUser }
+  return { user, ready, version, isLoggedIn, isSubscribed, refresh, login, loginWithGoogle, register, verifyEmail, resendCode, logout, setUser }
 }

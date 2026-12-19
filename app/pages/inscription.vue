@@ -98,6 +98,12 @@ function changeEmail() {
 }
 
 onMounted(() => { if (step.value === 'code') startCooldown(30) })
+
+/** Inscription (ou connexion) avec Google : adresse déjà confirmée par Google, pas de code à saisir. */
+async function onGoogle() {
+  errors.value = {}
+  await navigateTo(redirect.value, { replace: true })
+}
 onBeforeUnmount(() => clearInterval(tick))
 useSeoMeta({ title: 'Créer un compte', robots: 'noindex' })
 </script>
@@ -155,7 +161,9 @@ useSeoMeta({ title: 'Créer un compte', robots: 'noindex' })
       <p v-if="errors.global" class="alert alert-error" role="alert">{{ errors.global }}</p>
       <button class="btn btn-primary btn-block" :disabled="busy">{{ busy ? 'Création…' : 'Créer mon compte' }}</button>
     </form>
+    <GoogleButton context="signup" @success="onGoogle" @error="(m) => (errors = { global: m })" />
     <p class="muted switch">Déjà un compte ? <NuxtLink :to="{ path: '/connexion', query: route.query.redirect ? { redirect: redirect } : {} }">Se connecter</NuxtLink></p>
+    <p class="legal-note">En continuant, tu acceptes nos <NuxtLink to="/conditions">conditions d’utilisation</NuxtLink> et notre <NuxtLink to="/confidentialite">politique de confidentialité</NuxtLink>.</p>
   </AuthCard>
 </template>
 
@@ -168,4 +176,6 @@ useSeoMeta({ title: 'Créer un compte', robots: 'noindex' })
 .code { letter-spacing: .5em; text-align: center; font-size: 1.3rem; font-weight: 800; }
 .link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--primary); font-weight: 700; cursor: pointer; }
 .switch a { color: var(--primary); font-weight: 700; }
+.legal-note { font-size: .78rem; color: var(--faint); text-align: center; line-height: 1.5; margin: 0; }
+.legal-note a { color: var(--muted); text-decoration: underline; }
 </style>

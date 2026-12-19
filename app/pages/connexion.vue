@@ -52,6 +52,12 @@ async function submit() {
   }
 }
 onMounted(() => { if (auth.isLoggedIn.value) navigateTo(redirect.value, { replace: true }) })
+
+/** Connexion avec Google réussie (compte existant ou créé à l'instant). */
+async function onGoogle() {
+  error.value = ''
+  await navigateTo(redirect.value, { replace: true })
+}
 onBeforeUnmount(() => clearInterval(tick))
 useSeoMeta({ title: 'Connexion', robots: 'noindex' })
 </script>
@@ -74,7 +80,9 @@ useSeoMeta({ title: 'Connexion', robots: 'noindex' })
       <NuxtLink v-if="lockedHard" to="/mot-de-passe-oublie" class="btn btn-ghost btn-block">Débloquer mon compte</NuxtLink>
       <button class="btn btn-primary btn-block" :disabled="busy || lockedSeconds > 0">{{ busy ? 'Connexion…' : 'Se connecter' }}</button>
     </form>
+    <GoogleButton context="signin" @success="onGoogle" @error="(m) => (error = m)" />
     <p class="muted switch">Pas encore de compte ? <NuxtLink :to="{ path: '/inscription', query: route.query.redirect ? { redirect: redirect } : {} }">Créer un compte</NuxtLink></p>
+    <p class="legal-note">En continuant, tu acceptes nos <NuxtLink to="/conditions">conditions d’utilisation</NuxtLink> et notre <NuxtLink to="/confidentialite">politique de confidentialité</NuxtLink>.</p>
   </AuthCard>
 </template>
 
@@ -82,4 +90,6 @@ useSeoMeta({ title: 'Connexion', robots: 'noindex' })
 .forgot { align-self: flex-end; font-size: .85rem; font-weight: 600; color: var(--muted); }
 .switch { font-size: .92rem; }
 .switch a { color: var(--primary); font-weight: 700; }
+.legal-note { font-size: .78rem; color: var(--faint); text-align: center; line-height: 1.5; margin: 0; }
+.legal-note a { color: var(--muted); text-decoration: underline; }
 </style>

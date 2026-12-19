@@ -50,6 +50,10 @@ export interface User {
   subscription: SubscriptionStatus
   /** Membre de l'équipe : accès au tableau de bord /admin */
   has_dashboard?: boolean
+  /** Faux pour un compte créé avec Google (mot de passe à définir via « Mot de passe oublié ») */
+  has_password?: boolean
+  /** Comptes externes reliés, ex. ["google"] */
+  auth_providers?: string[]
 }
 
 export interface Plan {
