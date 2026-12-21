@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Money, PeriodInfo, Point } from '~/utils/admin'
+import type { Channel, Money, PeriodInfo, Point } from '~/utils/admin'
 
 definePageMeta({ layout: 'admin', middleware: 'admin', permission: 'dashboard.view' })
 
@@ -14,10 +14,11 @@ interface Overview {
   kpis: {
     users_total: number; users_new: number; users_new_prev: number; subscribers_active: number
     sales: number; sales_prev: number; revenue: Money[]; main_currency: string; success_rate: number | null
+    channels?: Channel[]
     visitors: number; visitors_prev: number; pageviews: number; views: number; views_prev: number
     series_published: number; series_total: number; episodes_published: number
   }
-  charts: { signups: Point[]; sales: Point[]; revenue: Point[]; visitors: Point[] }
+  charts: { signups: Point[]; sales: Point[]; revenue: Point[]; visitors: Point[]; revenue_by_currency?: Record<string, Point[]> }
   top_series: TopSeries[]
   revenue_by_series: SeriesRevenue[]
   recent_transactions: Tx[]
@@ -48,8 +49,18 @@ onMounted(load)
 const canSales = computed(() => admin.can('transactions.view'))
 const k = computed(() => data.value?.kpis)
 const g = computed(() => data.value?.period.granularity || 'day')
-const mainRevenue = computed(() => k.value?.revenue.find((r) => r.currency === k.value?.main_currency))
-const revenueFormat = (v: number) => money(v, k.value?.main_currency || 'XAF')
+// Courbe des revenus : une devise à la fois (XAF, XOF, CDF en Mobile Money ; USD par carte).
+const CURRENCIES = ['XAF', 'XOF', 'CDF', 'USD'] as const
+const chartCurrency = ref<string>('')
+const shownCurrency = computed(() => chartCurrency.value || k.value?.main_currency || 'XAF')
+const revenuePoints = computed(() => data.value?.charts.revenue_by_currency?.[shownCurrency.value] || data.value?.charts.revenue || [])
+const shownTotal = computed(() => {
+  const ch = k.value?.channels?.flatMap((c) => c.currencies).find((c) => c.currency === shownCurrency.value)
+  return money(ch?.amount || 0, shownCurrency.value)
+})
+const revenueFormat = (v: number) => money(v, shownCurrency.value)
+const mmCount = computed(() => k.value?.channels?.find((c) => c.key === 'mobile_money')?.count || 0)
+const cardCount = computed(() => k.value?.channels?.find((c) => c.key === 'card')?.count || 0)
 const periodLabel = computed(() => {
   const p = data.value?.period
   return p ? `du ${dateTime(p.start, false)} au ${dateTime(p.end, false)}` : ''
@@ -86,9 +97,8 @@ const periodLabel = computed(() => {
           :sub="`+${num(k.users_new)} sur la période`" :change="delta(k.users_new, k.users_new_prev)"
         />
         <AdminKpi
-          v-if="canSales" label="Revenus" icon="card"
-          :value="mainRevenue ? money(mainRevenue.amount, mainRevenue.currency) : money(0)"
-          :sub="k.revenue.length > 1 ? `+ ${k.revenue.length - 1} autre(s) devise(s)` : `Net ${money(mainRevenue?.net || 0, k.main_currency)}`"
+          v-if="canSales" label="Paiements réussis" icon="card" :value="num(mmCount + cardCount)"
+          :sub="`${num(mmCount)} Mobile Money · ${num(cardCount)} carte`"
         />
         <AdminKpi
           label="Ventes" icon="receipt" :value="num(k.sales)"
@@ -112,6 +122,9 @@ const periodLabel = computed(() => {
         />
       </section>
 
+      <!-- Encaissements séparés : Mobile Money (XAF, XOF, CDF) et carte (USD) -->
+      <AdminChannels v-if="canSales && k.channels" :channels="k.channels" class="adm-section" />
+
       <!-- Courbes -->
       <section class="adm-two adm-section">
         <div class="adm-card">
@@ -120,10 +133,16 @@ const periodLabel = computed(() => {
         </div>
         <div v-if="canSales" class="adm-card">
           <div class="adm-card-head">
-            <h2>Revenus ({{ k.main_currency === 'XAF' ? 'FCFA' : k.main_currency }})</h2>
-            <p>{{ mainRevenue ? money(mainRevenue.amount, mainRevenue.currency) : money(0) }}</p>
+            <h2>Revenus ({{ shownCurrency }})</h2>
+            <p>{{ shownTotal }}</p>
           </div>
-          <AdminLineChart :points="data!.charts.revenue" label="Revenus" :granularity="g" :format="revenueFormat" />
+          <div class="cur-tabs" role="tablist" aria-label="Devise de la courbe">
+            <button
+              v-for="c in CURRENCIES" :key="c" type="button" role="tab" class="cur-tab" :class="{ on: shownCurrency === c }"
+              :aria-selected="shownCurrency === c" @click="chartCurrency = c"
+            >{{ c }}</button>
+          </div>
+          <AdminLineChart :points="revenuePoints" :label="`Revenus ${shownCurrency}`" :granularity="g" :format="revenueFormat" />
         </div>
         <div class="adm-card">
           <div class="adm-card-head"><h2>Nouvelles inscriptions</h2><p>{{ num(k.users_new) }} sur la période</p></div>
@@ -230,4 +249,7 @@ const periodLabel = computed(() => {
 .rank-v small { color: var(--muted); font-weight: 500; }
 .skeleton { height: 128px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .55; } }
+.cur-tabs { display: flex; gap: 6px; margin: -4px 0 10px; flex-wrap: wrap; }
+.cur-tab { padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }
+.cur-tab.on { background: var(--primary); border-color: var(--primary); color: #fff; }
 </style>

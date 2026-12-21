@@ -104,4 +104,8 @@ export interface PaymentResult {
   phone?: string | null
   operator?: string | null
   subscription: SubscriptionStatus | null
+  /** Mobile Money : secondes restantes pour valider sur le téléphone (calculées par le serveur). */
+  validation_seconds?: number | null
+  /** Durée totale accordée pour valider (secondes). */
+  validation_window?: number | null
 }

@@ -185,3 +185,15 @@ p { margin: 0; }
 @media (max-width: 1024px) {
   input, select, textarea { font-size: 16px !important; }
 }
+
+/* Étapes des formulaires (inscription, code, mot de passe) : fondu léger, sans saut. */
+.auth-step-enter-active, .auth-step-leave-active { transition: opacity .22s var(--ease), transform .22s var(--ease); }
+.auth-step-enter-from { opacity: 0; transform: translateY(6px); }
+.auth-step-leave-to { opacity: 0; transform: translateY(-4px); }
+/* Messages d'erreur et alertes : apparition douce. */
+.field-error, .alert { animation: soft-in .2s var(--ease); }
+@keyframes soft-in { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .auth-step-enter-active, .auth-step-leave-active { transition: none; }
+  .field-error, .alert { animation: none; }
+}

@@ -109,7 +109,9 @@ useSeoMeta({ title: 'Créer un compte', robots: 'noindex' })
 </script>
 
 <template>
-  <AuthCard v-if="step === 'code'" title="Confirme ton adresse" :subtitle="`Nous avons envoyé un code à 6 chiffres à ${pendingEmail}.`">
+  <!-- Passage doux entre le formulaire et la saisie du code (aucun changement brusque). -->
+  <Transition name="auth-step" mode="out-in">
+  <AuthCard v-if="step === 'code'" key="code" title="Confirme ton adresse" :subtitle="`Nous avons envoyé un code à 6 chiffres à ${pendingEmail}.`">
     <form class="stack" novalidate @submit.prevent="verify">
       <div class="field">
         <label for="code">Code de confirmation</label>
@@ -129,7 +131,7 @@ useSeoMeta({ title: 'Créer un compte', robots: 'noindex' })
     <p class="muted switch">Mauvaise adresse ? <button type="button" class="link-btn" @click="changeEmail">Modifier l’email</button></p>
   </AuthCard>
 
-  <AuthCard v-else title="Créer un compte" subtitle="L’inscription est gratuite. L’abonnement est facultatif.">
+  <AuthCard v-else key="form" title="Créer un compte" subtitle="L’inscription est gratuite. L’abonnement est facultatif.">
     <form class="stack" novalidate @submit.prevent="submit">
       <!-- Piège anti-robots : invisible pour les personnes et les lecteurs d'écran. -->
       <div class="hp" aria-hidden="true">
@@ -165,6 +167,7 @@ useSeoMeta({ title: 'Créer un compte', robots: 'noindex' })
     <p class="muted switch">Déjà un compte ? <NuxtLink :to="{ path: '/connexion', query: route.query.redirect ? { redirect: redirect } : {} }">Se connecter</NuxtLink></p>
     <p class="legal-note">En continuant, tu acceptes nos <NuxtLink to="/conditions">conditions d’utilisation</NuxtLink> et notre <NuxtLink to="/confidentialite">politique de confidentialité</NuxtLink>.</p>
   </AuthCard>
+  </Transition>
 </template>
 
 <style scoped>

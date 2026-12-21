@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Money, Paged, PeriodInfo } from '~/utils/admin'
+import type { Channel, Money, Paged, PeriodInfo } from '~/utils/admin'
 import { STATUS_META } from '~/utils/admin'
 
 definePageMeta({ layout: 'admin', middleware: 'admin', permission: 'transactions.view' })
@@ -12,7 +12,7 @@ interface Tx {
   status: string; status_label: string; reference: string; failure_reason: string
   amount_usd?: number | null; usd_rate?: number | null
 }
-type Result = Paged<Tx> & { summary: { count: number; completed: number; revenue: Money[] }; period: PeriodInfo }
+type Result = Paged<Tx> & { summary: { count: number; completed: number; revenue: Money[]; channels?: Channel[] }; period: PeriodInfo }
 
 const api = useApi()
 const admin = useAdmin()
@@ -84,10 +84,8 @@ const countries = computed(() => {
         <AdminKpi label="Transactions" icon="receipt" :value="num(s!.count)" sub="selon les filtres" />
         <AdminKpi label="Réussies" icon="check" :value="num(s!.completed)"
           :sub="s!.count ? `${String(Math.round((s!.completed / s!.count) * 1000) / 10).replace('.', ',')} % du total` : ''" />
-        <AdminKpi label="Montant encaissé" icon="card" :value="moneyList(s!.revenue)" />
-        <AdminKpi label="Net après frais" icon="sparkles"
-          :value="s!.revenue.length ? s!.revenue.map((r) => money(r.net || (r.amount - (r.fees || 0)), r.currency)).join(' + ') : money(0)" />
       </section>
+      <AdminChannels v-if="s!.channels" :channels="s!.channels" class="adm-section" />
 
       <section class="adm-card adm-section history" aria-labelledby="history-title">
         <div class="history-head">

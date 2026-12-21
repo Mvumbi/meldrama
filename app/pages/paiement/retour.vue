@@ -14,6 +14,29 @@ const operatorName = computed(() => (typeof route.query.op === 'string' ? route.
 const maskedPhone = computed(() => (typeof route.query.tel === 'string' && /^[0-9•]{4,20}$/.test(route.query.tel) ? `+${route.query.tel}` : ''))
 let timer: ReturnType<typeof setInterval> | undefined
 let tries = 0
+const startedAt = Date.now()
+
+// ---------------------------------------------------------------- Compte à rebours (Mobile Money)
+// Le serveur indique combien de secondes il reste pour valider : on ne dépend pas de l'heure du téléphone.
+const deadline = ref<number | null>(null)
+const windowSeconds = ref(180)
+const now = ref(Date.now())
+let tick: ReturnType<typeof setInterval> | undefined
+const remaining = computed(() => (deadline.value === null ? null : Math.max(0, Math.ceil((deadline.value - now.value) / 1000))))
+const countdown = computed(() => {
+  const r = remaining.value ?? windowSeconds.value
+  return `${String(Math.floor(r / 60)).padStart(2, '0')}:${String(r % 60).padStart(2, '0')}`
+})
+const progress = computed(() => (remaining.value === null ? 1 : remaining.value / Math.max(1, windowSeconds.value)))
+const RING = 2 * Math.PI * 52
+const elapsed = computed(() => remaining.value === 0)
+function syncDeadline(payment: PaymentResult) {
+  if (typeof payment.validation_window === 'number' && payment.validation_window > 0) windowSeconds.value = payment.validation_window
+  if (typeof payment.validation_seconds !== 'number') return
+  const target = Date.now() + payment.validation_seconds * 1000
+  // Recalé seulement si l'écart dépasse 3 s (évite un compteur qui saute).
+  if (deadline.value === null || Math.abs(deadline.value - target) > 3000) deadline.value = target
+}
 
 async function check() {
   // Paiement gardé sur l'appareil, sinon identifiant renvoyé par le serveur dans l'adresse (?tx=…).
@@ -23,9 +46,13 @@ async function check() {
   returnTo.value = pending.returnTo
   if (!auth.ready.value) await auth.refresh()
   if (!auth.isLoggedIn.value) { state.value = 'none'; return stop() }
-  if (++tries > (ussd.value ? 60 : 45)) { state.value = 'timeout'; return stop() }
+  tries++
+  // Mobile Money : on suit jusqu'à 2 minutes après la fin du délai de validation (confirmation tardive possible).
+  const limitMs = ussd.value ? (windowSeconds.value + 120) * 1000 : 45 * 4000
+  if (Date.now() - startedAt > limitMs) { state.value = 'timeout'; return stop() }
   try {
     const payment = await api<PaymentResult>(`payments/${pending.id}`)
+    syncDeadline(payment)
     if (payment.status === 'completed') {
       clearPendingPayment()
       stop()
@@ -45,11 +72,16 @@ async function check() {
     if ((e as ApiError).status === 404) { clearPendingPayment(); state.value = 'none'; stop() }
   }
 }
-function stop() { if (timer) clearInterval(timer) }
+function stop() {
+  if (timer) clearInterval(timer)
+  if (tick) clearInterval(tick)
+}
 
 onMounted(() => {
   check()
-  timer = setInterval(check, 4000)
+  // Mobile Money : vérification toutes les 2,5 s pour activer l'accès dès la validation sur le téléphone.
+  timer = setInterval(check, ussd.value ? 2500 : 4000)
+  tick = setInterval(() => { now.value = Date.now() }, 1000)
 })
 onBeforeUnmount(stop)
 useSeoMeta({ title: 'Paiement', robots: 'noindex' })
@@ -65,9 +97,23 @@ useSeoMeta({ title: 'Paiement', robots: 'noindex' })
           Une demande de paiement {{ operatorName }} a été envoyée<template v-if="maskedPhone"> au <b>{{ maskedPhone }}</b></template>.
           Saisis ton code secret Mobile Money pour confirmer.
         </p>
+        <!-- Compte à rebours du délai de validation -->
+        <div class="timer" :class="{ late: elapsed, low: !elapsed && (remaining ?? 999) <= 30 }" role="timer" :aria-label="`Temps restant ${countdown}`">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="track" cx="60" cy="60" r="52" />
+            <circle class="bar" cx="60" cy="60" r="52" :stroke-dasharray="RING" :stroke-dashoffset="RING * (1 - progress)" />
+          </svg>
+          <div class="timer-text">
+            <b>{{ elapsed ? '00:00' : countdown }}</b>
+            <small>{{ elapsed ? 'délai écoulé' : 'pour valider' }}</small>
+          </div>
+        </div>
+        <p v-if="!elapsed" class="muted small">En attente de la confirmation de l’opérateur… Garde cette page ouverte.</p>
+        <p v-else class="muted small">
+          Le délai de validation est écoulé. Si tu as validé, la confirmation arrive encore : on continue de vérifier.
+        </p>
+        <NuxtLink v-if="elapsed" to="/premium" class="btn btn-ghost btn-sm">Renvoyer une demande</NuxtLink>
         <p class="hint">Rien ne s’affiche ? Vérifie que ton téléphone est allumé et a du réseau ; sur certains réseaux, compose le menu Mobile Money pour voir les demandes en attente.</p>
-        <BrandLoader :size="56" />
-        <p class="muted small">En attente de la confirmation de l’opérateur… Garde cette page ouverte.</p>
       </template>
       <template v-else-if="state === 'checking'">
         <BrandLoader :size="80" />
@@ -111,4 +157,16 @@ useSeoMeta({ title: 'Paiement', robots: 'noindex' })
 .medal.bad { background: rgba(224, 38, 43, .14); color: var(--primary); box-shadow: none; }
 .spinner { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--primary); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.timer { position: relative; width: 128px; height: 128px; }
+.timer svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.timer circle { fill: none; stroke-width: 8; }
+.timer .track { stroke: var(--border); }
+.timer .bar { stroke: var(--primary); stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke .3s; }
+.timer.low .bar { stroke: #e08a00; }
+.timer.late .bar { stroke: var(--faint); }
+.timer-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.timer-text b { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.timer-text small { font-size: .75rem; color: var(--muted); }
+.timer.low .timer-text b { color: #e08a00; }
+@media (prefers-reduced-motion: reduce) { .timer .bar { transition: none; } }
 </style>

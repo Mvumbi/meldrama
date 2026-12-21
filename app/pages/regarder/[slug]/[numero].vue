@@ -499,7 +499,28 @@ function onMediaChange() {
   if (detail.value) nextTick(() => prepare(resumeTime))
 }
 
+// ---------------------------------------------------------------- Filigrane anti-enregistrement
+// Email masqué + numéro de compte, déplacé toutes les 20 s à un endroit aléatoire de l'image.
+const watermark = computed(() => {
+  const u = auth.user.value
+  if (!u?.email) return ''
+  const [name = '', domain = ''] = u.email.split('@')
+  return `${name.slice(0, 2)}•••@${domain} · #${u.id}`
+})
+const watermarkPos = ref<Record<string, string>>({ top: '18%', left: '12%' })
+let watermarkTimer: ReturnType<typeof setInterval> | undefined
+function moveWatermark() {
+  watermarkPos.value = { top: `${8 + Math.random() * 74}%`, left: `${4 + Math.random() * 52}%` }
+}
+// Raccourcis d'enregistrement de page (Ctrl+S / Cmd+S) désactivés sur le lecteur.
+function blockSave(e: KeyboardEvent) {
+  if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) e.preventDefault()
+}
+
 onMounted(() => {
+  moveWatermark()
+  watermarkTimer = setInterval(moveWatermark, 20000)
+  document.addEventListener('keydown', blockSave)
   try { state.muted = localStorage.getItem('md_muted') === '1' } catch { /* privé */ }
   media = window.matchMedia('(min-width: 1024px)')
   isDesktop.value = media.matches
@@ -510,6 +531,8 @@ onMounted(() => {
   nextTick(loadDetail)
 })
 onBeforeUnmount(() => {
+  clearInterval(watermarkTimer)
+  document.removeEventListener('keydown', blockSave)
   media?.removeEventListener('change', onMediaChange)
   document.body.style.overflow = ''
   document.removeEventListener('keydown', onKey)
@@ -552,6 +575,7 @@ onBeforeUnmount(() => {
       <video
         ref="video"
         class="video"
+        draggable="false"
         playsinline
         preload="auto"
         disablepictureinpicture
@@ -567,6 +591,11 @@ onBeforeUnmount(() => {
         @ended="onEnded"
         @error="onVideoError"
       />
+
+      <!-- Filigrane discret (compte du spectateur) qui se déplace : dissuade l'enregistrement et la rediffusion. -->
+      <ClientOnly>
+        <span v-if="watermark" class="watermark" :style="watermarkPos" aria-hidden="true">{{ watermark }}</span>
+      </ClientOnly>
 
       <!-- Zone de toucher : un appui affiche les commandes, double appui = ±10 s -->
       <div class="tap" @click="onStageTap" />
@@ -753,6 +782,7 @@ onBeforeUnmount(() => {
       <video
         ref="video"
         class="video"
+        draggable="false"
         playsinline
         preload="auto"
         disablepictureinpicture
@@ -768,6 +798,11 @@ onBeforeUnmount(() => {
         @ended="onEnded"
         @error="onVideoError"
       />
+
+      <!-- Filigrane discret (compte du spectateur) qui se déplace : dissuade l'enregistrement et la rediffusion. -->
+      <ClientOnly>
+        <span v-if="watermark" class="watermark" :style="watermarkPos" aria-hidden="true">{{ watermark }}</span>
+      </ClientOnly>
 
       <!-- Zone de toucher : un appui affiche les commandes, double appui = ±10 s -->
       <div class="tap" @click="onStageTap" />
@@ -898,6 +933,12 @@ onBeforeUnmount(() => {
 }
 .fullscreen .stage { max-width: 100%; }
 .video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.video { -webkit-user-drag: none; user-select: none; }
+.watermark {
+  position: absolute; z-index: 2; pointer-events: none; user-select: none; white-space: nowrap;
+  font-size: .72rem; font-weight: 600; letter-spacing: .02em; color: rgba(255, 255, 255, .16);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: top 1.2s ease, left 1.2s ease;
+}
 @media (max-aspect-ratio: 10/16) { .video { object-fit: cover; } }
 .fullscreen .video { object-fit: contain; }
 .tap { position: absolute; inset: 0; z-index: 2; }
