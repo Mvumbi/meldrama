@@ -50,10 +50,14 @@ export function useApi() {
     for (const [key, value] of Object.entries(options.query || {})) {
       if (value !== undefined && value !== '') query[key] = String(value)
     }
+    const method = options.method || 'GET'
+    // Toute action (POST, PATCH, DELETE) part en JSON, même sans contenu : le relais du site refuse
+    // les requêtes d'action qui ne sont pas en JSON (protection contre les envois depuis un autre site).
+    const body = method === 'GET' ? undefined : (options.body ?? {})
     try {
       return await $fetch<T>(`/api/${path}`, {
-        method: options.method || 'GET',
-        body: options.body as Record<string, unknown> | undefined,
+        method,
+        body: body as Record<string, unknown> | undefined,
         query,
         credentials: 'same-origin',
         retry: options.method && options.method !== 'GET' ? 0 : 1,
