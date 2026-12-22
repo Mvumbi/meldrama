@@ -109,3 +109,43 @@ export const PERIODS = [
   { days: 90, label: '90 jours' },
   { days: 365, label: '12 mois' },
 ]
+
+// ---------------------------------------------------------------- Publication d'une série + notification push
+type AskFn = (o: import('~/composables/useConfirm').ConfirmOptions) => Promise<{ option: boolean } | null>
+
+/** Demande confirmation avant de publier / masquer une série. Renvoie null si annulé, sinon { notify }. */
+export async function confirmSeriesPublication(
+  ask: AskFn,
+  opts: { title: string; publishing: boolean; announcement?: string; pushEnabled?: boolean },
+): Promise<{ notify: boolean } | null> {
+  if (!opts.publishing) {
+    const res = await ask({
+      title: 'Masquer cette série ?',
+      message: `« ${opts.title} » ne sera plus visible par le public (les abonnés ne pourront plus la regarder).`,
+      confirmLabel: 'Masquer la série',
+      danger: true,
+    })
+    return res ? { notify: false } : null
+  }
+  const canAnnounce = opts.pushEnabled !== false && !opts.announcement
+  const res = await ask({
+    title: 'Publier cette série ?',
+    message: `« ${opts.title} » sera visible par tout le monde sur le site et l’application.`,
+    confirmLabel: 'Publier',
+    option: canAnnounce
+      ? {
+          label: 'Prévenir les abonnés aux notifications',
+          hint: 'Une seule notification par série. Si aucun épisode n’est encore prêt, elle partira dès le premier épisode publié.',
+          value: true,
+        }
+      : undefined,
+  })
+  return res ? { notify: canAnnounce && res.option } : null
+}
+
+/** Message affiché après la demande d'annonce (réponse « push » de l'API). */
+export function pushResultMessage(state?: string | null): string {
+  if (state === 'sending') return 'Notification envoyée aux abonnés.'
+  if (state === 'pending') return 'La notification partira dès qu’un épisode sera prêt et publié.'
+  return ''
+}

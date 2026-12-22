@@ -91,6 +91,8 @@ export default defineNuxtConfig({
     '/logo-128.webp': { headers: { 'cache-control': 'public, max-age=604800, stale-while-revalidate=86400' } },
     '/og-image.jpg': { headers: { 'cache-control': 'public, max-age=604800' } },
     '/favicon.ico': { headers: { 'cache-control': 'public, max-age=604800' } },
+    // Service worker des notifications : toujours revérifié (une mise à jour s'applique tout de suite).
+    '/sw.js': { headers: { 'cache-control': 'no-cache', 'service-worker-allowed': '/' } },
     // Tableau de bord de l'équipe : rendu uniquement dans le navigateur (aucune donnée privée côté
     // serveur), jamais en cache, jamais indexé.
     '/admin': { ssr: false, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' } },

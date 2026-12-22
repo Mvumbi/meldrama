@@ -11,6 +11,7 @@ interface SeriesOption { id: number; title: string }
 const api = useApi()
 const admin = useAdmin()
 const toast = useToast()
+const { confirmAction } = useConfirm()
 const rows = ref<Banner[]>([])
 const seriesList = ref<SeriesOption[]>([])
 const error = ref('')
@@ -124,7 +125,12 @@ async function toggle(b: Banner) {
 }
 
 async function remove(b: Banner) {
-  if (!window.confirm(`Supprimer la bannière « ${b.title} » ?`)) return
+  if (!(await confirmAction({
+    title: 'Supprimer la bannière ?',
+    message: `« ${b.title} » disparaîtra de la page d’accueil.`,
+    confirmLabel: 'Supprimer',
+    danger: true,
+  }))) return
   try {
     await api(`admin/banners/${b.id}`, { method: 'DELETE' })
     rows.value = rows.value.filter((r) => r.id !== b.id)

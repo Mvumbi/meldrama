@@ -7,6 +7,7 @@ interface Perm { code: string; label: string; group: string }
 const api = useApi()
 const admin = useAdmin()
 const toast = useToast()
+const { confirmAction } = useConfirm()
 const roles = ref<Role[]>([])
 const catalog = ref<Perm[]>([])
 const error = ref('')
@@ -56,6 +57,13 @@ function toggleGroup(perms: Perm[], on: boolean) {
 }
 
 async function save() {
+  if (!(await confirmAction({
+    title: editing.value ? 'Enregistrer ce rôle ?' : 'Créer ce rôle ?',
+    message: editing.value
+      ? `${editing.value.members_count} membre(s) avec le rôle « ${editing.value.name} » auront aussitôt ces ${form.permissions.length} permission(s).`
+      : `Le rôle « ${form.name.trim()} » aura ${form.permissions.length} permission(s).`,
+    confirmLabel: editing.value ? 'Enregistrer' : 'Créer le rôle',
+  }))) return
   saving.value = true
   formErrors.value = {}
   try {

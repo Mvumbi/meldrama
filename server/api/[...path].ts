@@ -16,11 +16,15 @@ const RULES: Array<{ method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; pattern: RegEx
   { method: 'GET', pattern: /^payments\/countries\/$/ },
   { method: 'GET', pattern: new RegExp(`^payments/${UUID}/$`) },
   { method: 'POST', pattern: /^payments\/checkout\/$/ },
+  { method: 'POST', pattern: new RegExp(`^payments/${UUID}/(cancel|retry)/$`) },
   { method: 'GET', pattern: /^auth\/me\/$/ },
   { method: 'PATCH', pattern: /^auth\/me\/$/ },
   { method: 'POST', pattern: /^auth\/password\/reset\/(verify\/|confirm\/)?$/ },
   // Renvoi du code de confirmation de l'adresse email (réponse toujours identique)
   { method: 'POST', pattern: /^auth\/register\/resend\/$/ },
+  // Notifications push : clé publique, abonnement et désabonnement du navigateur
+  { method: 'GET', pattern: /^push\/key\/$/ },
+  { method: 'POST', pattern: /^push\/(subscribe|unsubscribe)\/$/ },
   // Tableau de bord d'administration (chaque route vérifie aussi les permissions côté Django)
   { method: 'GET', pattern: /^admin\/(me|permissions|overview|audience|series|transactions|users|roles|staff|audit|notifications)\/$/ },
   { method: 'POST', pattern: /^admin\/notifications\/$/ },

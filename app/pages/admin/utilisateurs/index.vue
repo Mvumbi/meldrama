@@ -54,6 +54,7 @@ onMounted(load)
 // Inscriptions jamais confirmées (robots) : suppression manuelle, en plus de la suppression automatique.
 const admin = useAdmin()
 const toast = useToast()
+const { confirmAction } = useConfirm()
 const purgeOpen = ref(false)
 const purgeCount = ref<number | null>(null)
 const purging = ref(false)
@@ -73,6 +74,11 @@ const createErrors = ref<Record<string, string>>({})
 const createKey = ref(0)
 function openCreate() { createErrors.value = {}; createKey.value++; createOpen.value = true }
 async function createUser(value: Record<string, unknown>) {
+  if (!(await confirmAction({
+    title: 'Créer ce compte ?',
+    message: `Un compte sera créé pour ${String(value.email || '')}.`,
+    confirmLabel: 'Créer le compte',
+  }))) return
   createBusy.value = true
   createErrors.value = {}
   try {

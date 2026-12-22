@@ -6,6 +6,8 @@ const api = useApi()
 const toast = useToast()
 const library = useLibrary()
 const { isDark, toggle } = useTheme()
+const { confirmAction } = useConfirm()
+const push = usePush()
 
 const editOpen = ref(false)
 const passwordOpen = ref(false)
@@ -17,7 +19,34 @@ const busy = ref(false)
 onMounted(async () => {
   if (!auth.ready.value) await auth.refresh()
   if (!auth.isLoggedIn.value) navigateTo('/connexion?redirect=/profil', { replace: true })
+  push.init()
 })
+
+// Notifications des nouvelles séries
+const pushLabel = computed(() => ({
+  loading: 'Vérification…',
+  unsupported: push.isIosBrowser()
+    ? 'Sur iPhone : ajoute MelDrama à l’écran d’accueil pour les recevoir.'
+    : 'Ton navigateur ne prend pas en charge les notifications.',
+  disabled: 'Bientôt disponible.',
+  denied: 'Bloquées dans ton navigateur (à autoriser dans les réglages du site).',
+  off: 'Désactivées',
+  on: 'Activées : tu seras prévenu à chaque nouvelle série.',
+}[push.state.value]))
+async function togglePush() {
+  if (push.state.value === 'on') {
+    if (!(await confirmAction({
+      title: 'Désactiver les notifications ?',
+      message: 'Tu ne seras plus prévenu quand une nouvelle série sort.',
+      confirmLabel: 'Désactiver',
+    }))) return
+    await push.disable()
+    toast.show('Notifications désactivées.')
+  } else if (push.state.value === 'off') {
+    if (await push.enable()) toast.show('Notifications activées.', 'success')
+    else if ((push.state.value as PushState) === 'denied') toast.show('Notifications bloquées dans ton navigateur.', 'error')
+  }
+}
 
 function openEdit() {
   form.full_name = auth.user.value?.full_name || ''
@@ -46,6 +75,11 @@ async function changePassword() {
     errors.value = { confirm: 'Les deux mots de passe ne correspondent pas.' }
     return
   }
+  if (!(await confirmAction({
+    title: 'Changer ton mot de passe ?',
+    message: 'Tes autres appareils seront déconnectés. Tu resteras connecté sur celui-ci.',
+    confirmLabel: 'Changer le mot de passe',
+  }))) return
   busy.value = true
   try {
     await api('auth/password-change', { method: 'POST', body: { old_password: pwd.old, new_password: pwd.next } })
@@ -60,6 +94,11 @@ async function changePassword() {
   }
 }
 async function logout() {
+  if (!(await confirmAction({
+    title: 'Se déconnecter ?',
+    message: 'Tu devras te reconnecter pour regarder les épisodes réservés aux abonnés.',
+    confirmLabel: 'Se déconnecter',
+  }))) return
   await auth.logout()
   toast.show('Tu es déconnecté.')
   navigateTo('/')
@@ -104,6 +143,15 @@ useSeoMeta({ title: 'Mon profil', robots: 'noindex' })
           <!-- Compte créé avec Google : pas encore de mot de passe, on en définit un avec un code reçu par email. -->
           <NuxtLink v-else to="/mot-de-passe-oublie" class="menu-item"><AppIcon name="key" :size="20" /> Définir un mot de passe <AppIcon name="chevron-right" :size="18" class="end" /></NuxtLink>
           <button type="button" class="menu-item" @click="toggle"><AppIcon :name="isDark ? 'sun' : 'moon'" :size="20" /> {{ isDark ? 'Passer en mode clair' : 'Passer en mode sombre' }}</button>
+          <button
+            v-if="push.state.value !== 'disabled'" type="button" class="menu-item" role="switch"
+            :aria-checked="push.state.value === 'on'" :disabled="push.busy.value || !['on', 'off'].includes(push.state.value)"
+            @click="togglePush"
+          >
+            <AppIcon name="bell" :size="20" />
+            <span class="grow-label">Notifications des nouvelles séries<small>{{ pushLabel }}</small></span>
+            <span v-if="['on', 'off'].includes(push.state.value)" class="switch" :class="{ on: push.state.value === 'on' }" aria-hidden="true"><i /></span>
+          </button>
           <NuxtLink to="/confidentialite" class="menu-item"><AppIcon name="shield" :size="20" /> Confidentialité <AppIcon name="chevron-right" :size="18" class="end" /></NuxtLink>
           <NuxtLink to="/conditions" class="menu-item"><AppIcon name="info" :size="20" /> Conditions d’utilisation <AppIcon name="chevron-right" :size="18" class="end" /></NuxtLink>
           <button type="button" class="menu-item danger" @click="logout"><AppIcon name="logout" :size="20" /> Se déconnecter</button>
@@ -134,18 +182,18 @@ useSeoMeta({ title: 'Mon profil', robots: 'noindex' })
       <form class="stack" novalidate @submit.prevent="changePassword">
         <div class="field">
           <label for="pw-old">Mot de passe actuel</label>
-          <input id="pw-old" v-model="pwd.old" class="input" type="password" autocomplete="current-password" maxlength="128" required>
+          <PasswordInput id="pw-old" v-model="pwd.old" autocomplete="current-password" :invalid="Boolean(errors.old_password)" />
           <p v-if="errors.old_password" class="field-error">{{ errors.old_password }}</p>
         </div>
         <div class="field">
           <label for="pw-new">Nouveau mot de passe</label>
-          <input id="pw-new" v-model="pwd.next" class="input" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+          <PasswordInput id="pw-new" v-model="pwd.next" autocomplete="new-password" :minlength="8" :invalid="Boolean(errors.new_password)" />
           <p v-if="errors.new_password" class="field-error">{{ errors.new_password }}</p>
           <p v-else class="field-help">Au moins 8 caractères, pas uniquement des chiffres.</p>
         </div>
         <div class="field">
           <label for="pw-confirm">Confirmer</label>
-          <input id="pw-confirm" v-model="pwd.confirm" class="input" type="password" autocomplete="new-password" maxlength="128" required>
+          <PasswordInput id="pw-confirm" v-model="pwd.confirm" autocomplete="new-password" :invalid="Boolean(errors.confirm)" />
           <p v-if="errors.confirm" class="field-error">{{ errors.confirm }}</p>
         </div>
         <p v-if="errors.global" class="alert alert-error">{{ errors.global }}</p>
@@ -178,6 +226,13 @@ useSeoMeta({ title: 'Mon profil', robots: 'noindex' })
 .menu-item:hover { background: var(--surface-2); }
 .menu-item .end { margin-left: auto; color: var(--faint); }
 .danger { color: #ff5a5f; }
+.menu-item:disabled { cursor: default; }
+.grow-label { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.grow-label small { font-weight: 500; font-size: .8rem; color: var(--muted); }
+.switch { width: 42px; height: 24px; flex: none; border-radius: 999px; background: var(--border); position: relative; transition: background .2s; }
+.switch i { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s var(--ease); box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+.switch.on { background: var(--primary); }
+.switch.on i { transform: translateX(18px); }
 .pad { padding: 60px 0; }
 @media (max-width: 420px) {
   .head { gap: 12px; }

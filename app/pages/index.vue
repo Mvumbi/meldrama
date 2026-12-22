@@ -134,6 +134,7 @@ useHead({
           </NuxtLink>
         </div>
       </section>
+      <PushOptIn />
     </ClientOnly>
 
     <SeriesRail

@@ -4,6 +4,7 @@ definePageMeta({ layout: 'admin', middleware: 'admin', permission: 'series.view'
 const api = useApi()
 const admin = useAdmin()
 const toast = useToast()
+const { confirmAction } = useConfirm()
 const free = ref<number | null>(null)
 const saved = ref<number | null>(null)
 const error = ref('')
@@ -22,6 +23,11 @@ onMounted(load)
 
 async function save() {
   if (free.value === null || busy.value) return
+  if (!(await confirmAction({
+    title: 'Enregistrer les paramètres ?',
+    message: `Chaque série aura ${free.value} épisode(s) gratuit(s). Le changement est immédiat pour tout le monde.`,
+    confirmLabel: 'Enregistrer',
+  }))) return
   busy.value = true
   try {
     const res = await api<{ free_episodes_count: number }>('admin/settings', { method: 'PATCH', body: { free_episodes_count: free.value } })

@@ -12,6 +12,7 @@ interface Country {
 
 const api = useApi()
 const toast = useToast()
+const { confirmAction } = useConfirm()
 const countries = ref<Country[]>([])
 const provider = ref('')
 const error = ref('')
@@ -45,7 +46,25 @@ function live(c: Country) {
   return c.is_active && c.mobile_money_enabled && c.covered && c.operators.some((o) => o.is_active && o.payable)
 }
 
+const COUNTRY_FIELDS: Record<string, [string, string]> = {
+  is_active: ['Afficher ce pays', 'Masquer ce pays'],
+  mobile_money_enabled: ['Activer le Mobile Money', 'Désactiver le Mobile Money'],
+}
 async function patchCountry(c: Country, body: Record<string, unknown>) {
+  const [field, value] = Object.entries(body)[0] ?? ['', null]
+  const labels = COUNTRY_FIELDS[field]
+  const title = labels ? `${value ? labels[0] : labels[1]} (${c.name}) ?` : `Modifier les réglages de ${c.name} ?`
+  if (!(await confirmAction({
+    title,
+    message: labels && !value
+      ? 'Les clients de ce pays ne pourront plus payer par Mobile Money tant que ce n’est pas réactivé.'
+      : 'Le changement s’applique immédiatement aux paiements.',
+    confirmLabel: 'Confirmer',
+    danger: Boolean(labels && !value),
+  }))) {
+    countries.value = [...countries.value] // remet le champ modifié à sa valeur affichée
+    return
+  }
   try {
     Object.assign(c, await api<Country>(`admin/countries/${c.id}`, { method: 'PATCH', body }))
   } catch (e) {
@@ -55,6 +74,9 @@ async function patchCountry(c: Country, body: Record<string, unknown>) {
 
 const drafts = reactive<Record<number, string>>({})
 async function saveOperator(op: Operator, fields: Record<string, string>, logo?: Blob) {
+  if ('is_active' in fields && !(await confirmAction(fields.is_active === 'true'
+    ? { title: `Activer ${op.name} ?`, message: 'Les clients pourront payer avec cet opérateur.', confirmLabel: 'Activer' }
+    : { title: `Désactiver ${op.name} ?`, message: 'Les clients ne pourront plus payer avec cet opérateur.', confirmLabel: 'Désactiver', danger: true }))) return false
   const body = new FormData()
   body.append('kind', 'operator')
   body.append('id', String(op.id))

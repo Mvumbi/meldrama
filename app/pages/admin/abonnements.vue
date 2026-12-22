@@ -13,6 +13,7 @@ type Page = Paged<Sub> & { active_count: number }
 const api = useApi()
 const admin = useAdmin()
 const toast = useToast()
+const { confirmAction } = useConfirm()
 const PAGE_SIZE = 25
 const page = ref(1)
 const search = ref('')
@@ -44,7 +45,12 @@ onMounted(load)
 const STATE_META = { active: ['En cours', 'good'], upcoming: ['À venir', 'info'], ended: ['Terminé', ''] } as const
 
 async function revoke(s: Sub) {
-  if (!window.confirm(`Retirer l'accès Premium de ${s.user.full_name || s.user.email} maintenant ?`)) return
+  if (!(await confirmAction({
+    title: 'Retirer l’accès Premium ?',
+    message: `${s.user.full_name || s.user.email} perdra l’accès immédiatement. Aucun remboursement n’est fait automatiquement.`,
+    confirmLabel: 'Retirer l’accès',
+    danger: true,
+  }))) return
   try {
     await api(`admin/subscriptions/${s.id}`, { method: 'PATCH', body: { action: 'revoke' } })
     toast.show('Accès Premium retiré.')

@@ -6,6 +6,7 @@ interface Category { id: number; name: string; slug: string; order: number; is_a
 const api = useApi()
 const admin = useAdmin()
 const toast = useToast()
+const { confirmAction } = useConfirm()
 const rows = ref<Category[]>([])
 const error = ref('')
 const loading = ref(true)
@@ -79,7 +80,7 @@ async function remove(c: Category) {
   const text = c.series_count
     ? `Supprimer « ${c.name} » ? ${c.series_count} série(s) perdront cette étiquette (les séries restent).`
     : `Supprimer « ${c.name} » ?`
-  if (!window.confirm(text)) return
+  if (!(await confirmAction({ title: 'Supprimer la catégorie ?', message: text, confirmLabel: 'Supprimer', danger: true }))) return
   try {
     await api(`admin/categories/${c.id}`, { method: 'DELETE' })
     rows.value = rows.value.filter((r) => r.id !== c.id)

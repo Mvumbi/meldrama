@@ -9,7 +9,7 @@ const ACTIONS: Record<string, string> = {
   'role.create': 'Rôle créé', 'role.update': 'Rôle modifié', 'role.delete': 'Rôle supprimé',
   'staff.add': 'Membre ajouté', 'staff.update': 'Membre modifié', 'staff.remove': 'Membre retiré',
   'user.activate': 'Compte réactivé', 'user.deactivate': 'Compte désactivé',
-  'series.publish': 'Série publiée', 'series.unpublish': 'Série dépubliée',
+  'series.publish': 'Série publiée', 'series.unpublish': 'Série dépubliée', 'series.announce': 'Nouvelle série annoncée (notification)',
   'pricing.update': 'Taux de change modifié', 'pricing.plan_update': 'Prix d\'une offre modifié',
   'series.create': 'Série créée', 'series.update': 'Série modifiée', 'series.delete': 'Série supprimée',
   'episode.create': 'Épisode ajouté', 'episode.update': 'Épisode modifié', 'episode.delete': 'Épisode supprimé',

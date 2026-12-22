@@ -19,6 +19,7 @@ const route = useRoute()
 const api = useApi()
 const admin = useAdmin()
 const toast = useToast()
+const { confirmAction } = useConfirm()
 const user = ref<Detail | null>(null)
 const error = ref('')
 const busy = ref(false)
@@ -61,6 +62,14 @@ function openEdit() { editErrors.value = {}; editKey.value++; editOpen.value = t
 async function saveUser(value: Record<string, unknown>) {
   if (!user.value) return
   if (!Object.keys(value).length) { editOpen.value = false; return }
+  const sensitive = 'email' in value || 'password' in value
+  if (!(await confirmAction({
+    title: 'Enregistrer les modifications ?',
+    message: sensitive
+      ? 'L’email ou le mot de passe change : la personne sera déconnectée de tous ses appareils.'
+      : `Le compte de ${user.value.email} sera modifié.`,
+    confirmLabel: 'Enregistrer',
+  }))) return
   editBusy.value = true
   editErrors.value = {}
   try {
@@ -110,6 +119,9 @@ const lockOpen = ref(false)
 const lockReason = ref('')
 async function security(action: 'unlock' | 'lock' | 'confirm_email') {
   if (!user.value) return
+  if (action !== 'lock' && !(await confirmAction(action === 'unlock'
+    ? { title: 'Débloquer ce compte ?', message: 'La personne pourra de nouveau se connecter avec son mot de passe.', confirmLabel: 'Débloquer' }
+    : { title: 'Confirmer l’adresse email ?', message: `${user.value.email} sera considérée comme vérifiée sans code.`, confirmLabel: 'Confirmer l’adresse' }))) return
   busy.value = true
   try {
     const res = await api<{ security: Detail['security']; email_verified: boolean }>(`admin/users/${user.value.id}`, {
@@ -151,6 +163,12 @@ watch(() => gift.plan, (code) => {
 })
 async function grant() {
   if (!user.value || !gift.plan) return
+  if (!(await confirmAction({
+    title: 'Offrir l’accès Premium ?',
+    message: `${user.value.email} aura accès à tout le catalogue sans payer.`,
+    details: [`Durée : ${gift.days} jour${gift.days > 1 ? 's' : ''}`, 'Enregistré dans le journal d’activité'],
+    confirmLabel: 'Offrir Premium',
+  }))) return
   busy.value = true
   try {
     await api('admin/subscriptions', { method: 'POST', body: { user: user.value.id, plan: gift.plan, days: gift.days, note: gift.note.trim() } })
@@ -165,7 +183,12 @@ async function grant() {
   }
 }
 async function revoke(id: number) {
-  if (!import.meta.client || !window.confirm('Retirer cet accès Premium maintenant ?')) return
+  if (!(await confirmAction({
+    title: 'Retirer l’accès Premium ?',
+    message: 'La personne perdra l’accès immédiatement. Aucun remboursement n’est fait automatiquement.',
+    confirmLabel: 'Retirer l’accès',
+    danger: true,
+  }))) return
   try {
     await api(`admin/subscriptions/${id}`, { method: 'PATCH', body: { action: 'revoke' } })
     toast.show('Accès Premium retiré.')

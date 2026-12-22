@@ -13,8 +13,14 @@ function remove(item: LibraryItem) {
   if (tab.value === 'history') library.removeFromHistory(item.slug)
   else library.toggleFavorite(asSummary(item))
 }
-function clearAll() {
-  if (confirm('Effacer tout l’historique de visionnage sur cet appareil ?')) library.clearHistory()
+const { confirmAction } = useConfirm()
+async function clearAll() {
+  if (await confirmAction({
+    title: 'Effacer l’historique ?',
+    message: 'Tout l’historique de visionnage de cet appareil sera supprimé.',
+    confirmLabel: 'Effacer',
+    danger: true,
+  })) library.clearHistory()
 }
 useSeoMeta({ title: 'Ma liste', robots: 'noindex' })
 </script>

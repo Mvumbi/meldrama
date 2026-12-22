@@ -108,4 +108,6 @@ export interface PaymentResult {
   validation_seconds?: number | null
   /** Durée totale accordée pour valider (secondes). */
   validation_window?: number | null
+  /** Une nouvelle demande Mobile Money peut être renvoyée pour ce paiement. */
+  can_retry?: boolean
 }

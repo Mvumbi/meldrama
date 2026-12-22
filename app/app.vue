@@ -25,6 +25,8 @@ useSeoMeta({
 
 <template>
   <RouteLoader />
+  <!-- Confirmation des actions sensibles (voir useConfirm) -->
+  <ClientOnly><ConfirmHost /></ClientOnly>
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>

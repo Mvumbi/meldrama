@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Money, PeriodInfo } from '~/utils/admin'
+import { confirmSeriesPublication, pushResultMessage } from '~/utils/admin'
 
 definePageMeta({ layout: 'admin', middleware: 'admin', permission: 'series.view' })
 
@@ -12,6 +13,7 @@ interface SeriesRow {
 const api = useApi()
 const admin = useAdmin()
 const toast = useToast()
+const { ask } = useConfirm()
 const days = admin.days
 const rows = ref<SeriesRow[]>([])
 const period = ref<PeriodInfo | null>(null)
@@ -49,13 +51,17 @@ watch([admin.periodQuery, ordering], load)
 onMounted(load)
 
 async function togglePublish(row: SeriesRow) {
+  const choice = await confirmSeriesPublication(ask, { title: row.title, publishing: !row.is_published })
+  if (!choice) return
   busy.value = row.id
   try {
-    const res = await api<{ is_published: boolean }>(`admin/series/${row.id}`, {
-      method: 'PATCH', body: { is_published: !row.is_published },
+    const res = await api<{ is_published: boolean; push?: string | null }>(`admin/series/${row.id}`, {
+      method: 'PATCH', body: { is_published: !row.is_published, notify: choice.notify },
     })
     row.is_published = res.is_published
     toast.show(res.is_published ? `« ${row.title} » est publiée.` : `« ${row.title} » est masquée du public.`)
+    const pushMsg = pushResultMessage(res.push)
+    if (pushMsg) toast.show(pushMsg, 'success')
   } catch (e) {
     toast.show((e as Error).message, 'error')
   } finally {

@@ -7,6 +7,7 @@ interface SeriesDetail {
   id: number; title: string; slug: string; synopsis: string; is_published: boolean
   cover_vertical: string | null; cover_horizontal: string | null
   categories: Array<{ id: number; name: string }>; view_count: number; episodes: AdminEpisode[]
+  announcement?: string; push_enabled?: boolean; push?: string | null
 }
 interface VideoConfig { configured: boolean; webhook_ready: boolean; signed_playback: boolean; max_upload_bytes: number }
 
@@ -14,6 +15,7 @@ const route = useRoute()
 const api = useApi()
 const admin = useAdmin()
 const toast = useToast()
+const { ask } = useConfirm()
 const uploader = useVideoUploads()
 
 const seriesId = Number(route.params.id)
@@ -241,11 +243,22 @@ async function confirmDelete() {
 // ---------------------------------------------------------------- série
 async function togglePublish() {
   if (!series.value) return
+  const choice = await confirmSeriesPublication(ask, {
+    title: series.value.title,
+    publishing: !series.value.is_published,
+    announcement: series.value.announcement,
+    pushEnabled: series.value.push_enabled,
+  })
+  if (!choice) return
   busy.value = 'publish'
   try {
-    const res = await api<SeriesDetail>(`admin/series/${seriesId}`, { method: 'PATCH', body: { is_published: !series.value.is_published } })
+    const res = await api<SeriesDetail>(`admin/series/${seriesId}`, {
+      method: 'PATCH', body: { is_published: !series.value.is_published, notify: choice.notify },
+    })
     series.value = res
     toast.show(res.is_published ? 'Série publiée.' : 'Série masquée du public.')
+    const pushMsg = pushResultMessage(res.push)
+    if (pushMsg) toast.show(pushMsg, 'success')
   } catch (e) {
     toast.show((e as Error).message, 'error')
   } finally {

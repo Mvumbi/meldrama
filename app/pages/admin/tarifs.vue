@@ -10,6 +10,7 @@ interface Pricing {
 
 const api = useApi()
 const toast = useToast()
+const { confirmAction } = useConfirm()
 
 const data = ref<Pricing | null>(null)
 const error = ref('')
@@ -62,6 +63,12 @@ function previewCdf(usd: string | number) {
 }
 
 async function saveRate() {
+  if (!(await confirmAction({
+    title: 'Enregistrer les nouveaux taux ?',
+    message: 'Tous les prix en monnaie locale (F CFA, francs congolais) seront recalculés immédiatement.',
+    details: [`1 $ = ${rate.value} F CFA`, `1 $ = ${cdfRate.value} FC`],
+    confirmLabel: 'Enregistrer les taux',
+  }))) return
   busy.value = 'rate'
   try {
     fill(await api<Pricing>('admin/pricing', { method: 'PATCH', body: { usd_rate: parse(rate.value), rounding_step: step.value, cdf_rate: parse(cdfRate.value), cdf_rounding_step: cdfStep.value } }))
@@ -74,6 +81,15 @@ async function saveRate() {
 }
 
 async function savePlan(plan: PricingPlan, body: Record<string, unknown>) {
+  const ok = await confirmAction('is_active' in body
+    ? (body.is_active
+        ? { title: `Remettre « ${plan.name} » en vente ?`, message: 'Les clients pourront de nouveau acheter cette offre.', confirmLabel: 'Remettre en vente' }
+        : { title: `Retirer « ${plan.name} » de la vente ?`, message: 'Plus personne ne pourra acheter cette offre (les abonnements en cours continuent).', confirmLabel: 'Retirer de la vente', danger: true })
+    : { title: `Changer le prix de « ${plan.name} » ?`, message: `Nouveau prix : ${body.price_usd} $ (au lieu de ${plan.price_usd.toFixed(2)} $). Il s’applique aux prochains paiements.`, confirmLabel: 'Changer le prix' })
+  if (!ok) {
+    drafts[plan.code] = plan.price_usd.toFixed(2)
+    return
+  }
   busy.value = plan.code
   try {
     fill(await api<Pricing>(`admin/pricing/plans/${plan.code}`, { method: 'PATCH', body }))

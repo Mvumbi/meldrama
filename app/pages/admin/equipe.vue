@@ -11,6 +11,7 @@ interface Role { id: number; name: string; description: string; permissions: str
 const api = useApi()
 const admin = useAdmin()
 const toast = useToast()
+const { confirmAction } = useConfirm()
 const members = ref<Member[]>([])
 const roles = ref<Role[]>([])
 const loading = ref(true)
@@ -44,6 +45,12 @@ function openAdd() {
 }
 
 async function submitAdd() {
+  const roleName = roles.value.find((r) => String(r.id) === String(form.role_id))?.name || 'choisi'
+  if (!(await confirmAction({
+    title: 'Ajouter ce membre à l’équipe ?',
+    message: `${form.email.trim()} aura accès au tableau de bord avec le rôle « ${roleName} ».`,
+    confirmLabel: 'Ajouter',
+  }))) return
   saving.value = true
   formErrors.value = {}
   try {
@@ -78,6 +85,15 @@ async function copyPassword() {
 // ------------------------------------------------------------ Modifier / retirer
 const busy = ref<number | null>(null)
 async function changeRole(m: Member, roleId: number) {
+  const roleName = roles.value.find((r) => r.id === roleId)?.name || 'choisi'
+  if (!(await confirmAction({
+    title: 'Changer le rôle ?',
+    message: `${m.full_name || m.email} aura désormais les permissions du rôle « ${roleName} ».`,
+    confirmLabel: 'Changer le rôle',
+  }))) {
+    await load() // remet la liste déroulante sur le rôle actuel
+    return
+  }
   busy.value = m.user_id
   try {
     await api(`admin/staff/${m.user_id}`, { method: 'PATCH', body: { role_id: roleId } })
@@ -91,6 +107,9 @@ async function changeRole(m: Member, roleId: number) {
   }
 }
 async function toggleActive(m: Member) {
+  if (!(await confirmAction(m.is_active
+    ? { title: 'Suspendre l’accès ?', message: `${m.full_name || m.email} ne pourra plus ouvrir le tableau de bord.`, confirmLabel: 'Suspendre', danger: true }
+    : { title: 'Rétablir l’accès ?', message: `${m.full_name || m.email} retrouvera l’accès au tableau de bord.`, confirmLabel: 'Rétablir' }))) return
   busy.value = m.user_id
   try {
     await api(`admin/staff/${m.user_id}`, { method: 'PATCH', body: { is_active: !m.is_active } })
