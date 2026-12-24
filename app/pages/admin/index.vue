@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Channel, Money, PeriodInfo, Point } from '~/utils/admin'
+import type { Channel, Money, PeriodInfo, Point, ProviderTotal } from '~/utils/admin'
 
 definePageMeta({ layout: 'admin', middleware: 'admin', permission: 'dashboard.view' })
 
@@ -15,6 +15,7 @@ interface Overview {
     users_total: number; users_new: number; users_new_prev: number; subscribers_active: number
     sales: number; sales_prev: number; revenue: Money[]; main_currency: string; success_rate: number | null
     channels?: Channel[]
+    provider_totals?: ProviderTotal[]
     visitors: number; visitors_prev: number; pageviews: number; views: number; views_prev: number
     series_published: number; series_total: number; episodes_published: number
   }
@@ -55,11 +56,16 @@ const chartCurrency = ref<string>('')
 const shownCurrency = computed(() => chartCurrency.value || k.value?.main_currency || 'XAF')
 const revenuePoints = computed(() => data.value?.charts.revenue_by_currency?.[shownCurrency.value] || data.value?.charts.revenue || [])
 const shownTotal = computed(() => {
-  const ch = k.value?.channels?.flatMap((c) => c.currencies).find((c) => c.currency === shownCurrency.value)
-  return money(ch?.amount || 0, shownCurrency.value)
+  // Une devise peut venir de deux canaux (CDF : Reeserva et Chariow) : on additionne.
+  const sum = (k.value?.channels || []).flatMap((c) => c.currencies)
+    .filter((c) => c.currency === shownCurrency.value)
+    .reduce((total, c) => total + (c.amount || 0), 0)
+  return money(sum, shownCurrency.value)
 })
 const revenueFormat = (v: number) => money(v, shownCurrency.value)
-const mmCount = computed(() => k.value?.channels?.find((c) => c.key === 'mobile_money')?.count || 0)
+// Mobile Money : Reeserva et page Chariow.
+const mmCount = computed(() => (k.value?.channels || []).filter((c) => c.key === 'mobile_money' || c.key === 'partner')
+  .reduce((total, c) => total + c.count, 0))
 const cardCount = computed(() => k.value?.channels?.find((c) => c.key === 'card')?.count || 0)
 const periodLabel = computed(() => {
   const p = data.value?.period
@@ -122,7 +128,23 @@ const periodLabel = computed(() => {
         />
       </section>
 
-      <!-- Encaissements séparés : Mobile Money (XAF, XOF, CDF) et carte (USD) -->
+      <!-- Totaux depuis le début : Chariow (devise de la boutique) et MaishaPay (dollars) -->
+      <section v-if="canSales && k.provider_totals?.length" class="totals adm-section" aria-label="Totaux par prestataire">
+        <article v-for="t in k.provider_totals" :key="t.key" class="adm-card total">
+          <span class="total-icon" :class="t.key"><AppIcon :name="t.key === 'card' ? 'card' : 'phone'" :size="18" /></span>
+          <div class="total-body">
+            <p class="total-label">Total {{ t.label }} <small>· {{ t.key === 'card' ? 'carte bancaire' : 'Mobile Money' }} · depuis le début</small></p>
+            <p class="total-amount num">{{ money(t.amount, t.currency) }}</p>
+            <p class="adm-sub">
+              {{ num(t.count) }} paiement{{ t.count > 1 ? 's' : '' }} · frais {{ money(t.fees, t.currency) }} ·
+              net <b>{{ money(t.net, t.currency) }}</b>
+            </p>
+          </div>
+          <span class="total-cur" :title="currencyName(t.currency)">{{ t.currency }}</span>
+        </article>
+      </section>
+
+      <!-- Encaissements séparés : Mobile Money (XAF, XOF, CDF), Chariow et carte (USD) -->
       <AdminChannels v-if="canSales && k.channels" :channels="k.channels" class="adm-section" />
 
       <!-- Courbes -->
@@ -221,6 +243,17 @@ const periodLabel = computed(() => {
 
 <style scoped>
 .period-txt { font-size: .88rem; }
+.totals { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.total { display: flex; align-items: flex-start; gap: 14px; padding: 18px 20px; }
+.total-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; }
+.total-icon.partner { background: rgba(46, 157, 79, .14); color: #2e9d4f; }
+.total-icon.card { background: rgba(61, 90, 128, .14); color: #3d5a80; }
+.total-body { flex: 1; min-width: 0; }
+.total-label { margin: 0; font-size: .86rem; font-weight: 700; }
+.total-label small { color: var(--muted); font-weight: 500; }
+.total-amount { margin: 4px 0 2px; font-size: 1.6rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; }
+.total-body .adm-sub { margin: 0; }
+.total-cur { font-size: .74rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
 .todo {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; padding: 10px 12px;
   border: 1px solid var(--border); border-radius: 12px; background: var(--surface);

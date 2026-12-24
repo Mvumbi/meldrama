@@ -3,7 +3,8 @@ import type { Channel } from '~/utils/admin'
 
 /**
  * Encaissements séparés par canal et par devise :
- * Mobile Money (Reeserva) en XAF, XOF et CDF ; carte bancaire (MaishaPay) en USD.
+ * Mobile Money (Reeserva) en XAF, XOF et CDF ; Mobile Money par la page Chariow (devise de la boutique,
+ * montant réellement payé) ; carte bancaire (MaishaPay) en USD.
  * Chaque devise est affichée avec son propre total, jamais additionnée à une autre.
  */
 defineProps<{ channels: Channel[]; title?: string }>()
@@ -45,6 +46,7 @@ defineProps<{ channels: Channel[]; title?: string }>()
 .ch-icon { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; }
 .ch-icon.mobile_money { background: rgba(245, 180, 0, .16); color: #b98400; }
 .ch-icon.card { background: rgba(61, 90, 128, .14); color: #3d5a80; }
+.ch-icon.partner { background: rgba(46, 157, 79, .14); color: #2e9d4f; }
 .ch-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
 .ch-table th { text-align: left; font-size: .74rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--border); }
 .ch-table td { padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -54,7 +56,7 @@ defineProps<{ channels: Channel[]; title?: string }>()
 .zero td { color: var(--faint); }
 .zero td b { font-weight: 600; }
 @media (min-width: 1100px) {
-  .channels { grid-template-columns: 1.5fr 1fr; }
+  .channels { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
 }
 @media (max-width: 560px) {
   .ch-table th:nth-child(4), .ch-table td:nth-child(4) { display: none; }

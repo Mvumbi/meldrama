@@ -2,8 +2,10 @@
 
 export interface Point { date: string; value: number }
 export interface Money { currency: string; amount: number; fees?: number; net?: number; count?: number }
-/** Encaissements d'un canal : Mobile Money (Reeserva : XAF, XOF, CDF) ou carte (MaishaPay : USD). */
-export interface Channel { key: 'mobile_money' | 'card'; label: string; provider: string; count: number; currencies: Money[] }
+/** Encaissements d'un canal : Mobile Money (Reeserva : XAF, XOF, CDF ; Chariow : devise de la boutique) ou carte (MaishaPay : USD). */
+export interface Channel { key: 'mobile_money' | 'card' | 'partner'; label: string; provider: string; count: number; currencies: Money[] }
+/** Total depuis le début chez un prestataire (Chariow dans la devise de sa boutique, MaishaPay en dollars). */
+export interface ProviderTotal { key: 'partner' | 'card'; label: string; currency: string; count: number; amount: number; fees: number; net: number }
 /** Libellé court d'une devise pour l'affichage. */
 export function currencyName(code: string) {
   return ({ XAF: 'F CFA · Afrique centrale (XAF)', XOF: 'F CFA · Afrique de l’Ouest (XOF)', CDF: 'Franc congolais (CDF)', USD: 'Dollar américain (USD)' } as Record<string, string>)[code] || code
