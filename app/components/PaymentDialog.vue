@@ -3,10 +3,11 @@ import { siAmericanexpress, siMastercard, siVisa } from 'simple-icons'
 import type { PaymentCountry, PaymentOperator, PaymentResult, Plan } from '~/utils/types'
 
 /**
- * Parcours « partenaire » (Chariow, prioritaire quand le serveur l'annonce) : un clic sur l'offre, message
- * de redirection, puis page sécurisée Chariow où le client choisit Mobile Money ou carte. Retour sur
- * /paiement/retour, l'accès est ouvert après vérification par le serveur. Rien d'autre à saisir ici, sauf
- * le numéro de téléphone une seule fois si le compte n'en a pas.
+ * Quand Chariow est actif (annoncé par le serveur) : choix Carte bancaire / Mobile Money.
+ * - Mobile Money → message de redirection puis page sécurisée Chariow (opérateur et validation là-bas).
+ *   Seul le numéro de téléphone est demandé, une seule fois, si le compte n'en a pas.
+ * - Carte bancaire → page sécurisée MaishaPay (parcours carte ci-dessous).
+ * Retour sur /paiement/retour, l'accès est ouvert après vérification par le serveur.
  *
  * Sinon, paiement en deux moyens :
  * - Carte bancaire (tous les pays) : type de carte → montant en dollars → page sécurisée MaishaPay.
@@ -97,7 +98,7 @@ async function start() {
       holder.last = parts.slice(1).join(' ')
     }
     lastCode.value = localStorage.getItem(LAST_COUNTRY) || ''
-    if (partnerFlow.value) {
+    if (partnerFlow.value && !cardEnabled.value) {
       payPartner()
       return
     }
@@ -356,16 +357,19 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
       </p>
       <div class="partner-ways" aria-label="Moyens acceptés">
         <span class="brand-chip"><AppIcon name="phone" :size="15" /> Mobile Money</span>
-        <span v-for="b in DEFAULT_BRANDS" :key="b.code" class="brand-chip">
-          <svg viewBox="0 0 24 24" :style="{ color: BRAND_LOGOS[b.code]?.hex }" aria-hidden="true"><path :d="BRAND_LOGOS[b.code]?.path" /></svg>
-          {{ b.name }}
-        </span>
+        <template v-if="!cardEnabled">
+          <span v-for="b in DEFAULT_BRANDS" :key="b.code" class="brand-chip">
+            <svg viewBox="0 0 24 24" :style="{ color: BRAND_LOGOS[b.code]?.hex }" aria-hidden="true"><path :d="BRAND_LOGOS[b.code]?.path" /></svg>
+            {{ b.name }}
+          </span>
+        </template>
       </div>
       <div class="partner-bar" aria-hidden="true"><i /></div>
       <p class="small-note faint">Une fois le paiement validé, tu reviendras automatiquement sur MelDrama et ton accès Premium sera activé.</p>
     </div>
 
     <div v-else-if="step === 'partner-phone'" class="stack">
+      <button v-if="cardEnabled" type="button" class="link-back" @click="step = 'method'; error = ''"><AppIcon name="arrow-left" :size="16" /> Moyens de paiement</button>
       <p class="muted">Indique ton numéro de téléphone une seule fois : il sert à ton reçu et au paiement Mobile Money sur la page sécurisée.</p>
       <div class="field">
         <label for="partner-country">Pays</label>
@@ -405,11 +409,12 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
         <b v-if="cardAmount" class="price">{{ cardAmount }}</b>
         <AppIcon name="chevron-right" :size="18" />
       </button>
-      <button type="button" class="method choice" @click="step = 'country'; error = ''">
+      <button type="button" class="method choice" :disabled="busy" @click="partnerFlow ? payPartner() : (step = 'country', error = '')">
         <span class="method-icon"><AppIcon name="phone" /></span>
         <span class="grow">
           <b>Mobile Money</b>
-          <small>Airtel, MTN, Orange, M-Pesa… dans ta monnaie locale</small>
+          <small v-if="partnerFlow">Orange, Airtel, MTN, M-Pesa… sur la page sécurisée de {{ partnerTitle }}</small>
+          <small v-else>Airtel, MTN, Orange, M-Pesa… dans ta monnaie locale</small>
         </span>
         <AppIcon name="chevron-right" :size="18" />
       </button>
