@@ -3,7 +3,12 @@ import { siAmericanexpress, siMastercard, siVisa } from 'simple-icons'
 import type { PaymentCountry, PaymentOperator, PaymentResult, Plan } from '~/utils/types'
 
 /**
- * Paiement en deux moyens :
+ * Parcours « partenaire » (Chariow, prioritaire quand le serveur l'annonce) : un clic sur l'offre, message
+ * de redirection, puis page sécurisée Chariow où le client choisit Mobile Money ou carte. Retour sur
+ * /paiement/retour, l'accès est ouvert après vérification par le serveur. Rien d'autre à saisir ici, sauf
+ * le numéro de téléphone une seule fois si le compte n'en a pas.
+ *
+ * Sinon, paiement en deux moyens :
  * - Carte bancaire (tous les pays) : type de carte → montant en dollars → page sécurisée MaishaPay.
  * - Mobile Money (Reeserva) : pays → opérateur et numéro → demande de paiement envoyée sur le téléphone,
  *   le client valide avec son code secret, puis la page de retour suit la confirmation.
@@ -13,7 +18,7 @@ import type { PaymentCountry, PaymentOperator, PaymentResult, Plan } from '~/uti
 const props = defineProps<{ open: boolean; plan: Plan | null; seriesSlug?: string }>()
 const emit = defineEmits<{ close: [] }>()
 
-type Step = 'loading' | 'error' | 'method' | 'card' | 'country' | 'confirm' | 'redirect'
+type Step = 'loading' | 'error' | 'method' | 'card' | 'country' | 'confirm' | 'redirect' | 'partner' | 'partner-phone'
 interface CardBrand { code: string; name: string }
 const api = useApi()
 const route = useRoute()
@@ -38,6 +43,9 @@ const mmCurrency = ref('')
 const mmProvider = ref('')
 // "ussd" : opérateur et numéro saisis ici, validation sur le téléphone ; "redirect" : page du partenaire.
 const mmFlow = ref<'ussd' | 'redirect'>('ussd')
+// "partner" : un clic suffit, le client paie sur la page sécurisée Chariow.
+const partnerFlow = ref(false)
+const partnerTitle = ref('notre partenaire')
 const operator = ref<PaymentOperator | null>(null)
 const phone = ref('')
 const phoneTouched = ref(false)
@@ -69,7 +77,10 @@ async function start() {
       countries: PaymentCountry[]; card?: boolean; card_providers?: CardBrand[]
       card_details_required?: boolean; card_provider?: string; card_currency?: string
       provider?: string; mobile_money_currency?: string | null; mobile_money_flow?: 'ussd' | 'redirect'
+      checkout_flow?: 'partner' | 'direct'; partner_name?: string | null
     }>('payments/countries')
+    partnerFlow.value = data.checkout_flow === 'partner'
+    partnerTitle.value = data.partner_name || 'notre partenaire'
     mmCurrency.value = (data.mobile_money_currency || '').toUpperCase()
     mmProvider.value = data.provider || ''
     mmFlow.value = data.mobile_money_flow === 'redirect' ? 'redirect' : 'ussd'
@@ -86,6 +97,10 @@ async function start() {
       holder.last = parts.slice(1).join(' ')
     }
     lastCode.value = localStorage.getItem(LAST_COUNTRY) || ''
+    if (partnerFlow.value) {
+      payPartner()
+      return
+    }
     step.value = cardEnabled.value ? 'method' : 'country'
   } catch (e) {
     error.value = (e as ApiError).message
@@ -189,6 +204,77 @@ const mmReady = computed(() => mmFlow.value === 'redirect' || Boolean(operator.v
 const phonePlaceholder = computed(() => (country.value ? '0'.repeat(country.value.phone_digits).replace(/(\d{2})(?=\d)/g, '$1 ') : ''))
 function initials(name: string) { return name.replace(/[^A-Za-zÀ-ÿ ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() }
 
+// ---------------------------------------------------------------- Page du partenaire (Chariow)
+const phoneCountries = computed(() => [...countries.value].sort((a, b) => a.name.localeCompare(b.name, 'fr')))
+function selectPhoneCountry(code: string) {
+  const c = countries.value.find((x) => x.code === code) || null
+  if (c?.code !== country.value?.code) { phone.value = ''; phoneTouched.value = false }
+  country.value = c
+  error.value = ''
+}
+const partnerPhoneError = computed(() => {
+  const c = country.value
+  if (!c || !phoneTouched.value || !phone.value.trim()) return ''
+  return nationalPhone.value ? '' : `Saisis les ${c.phone_digits} chiffres de ton numéro.`
+})
+
+/** Laisse le message de redirection visible un instant avant de quitter MelDrama. */
+function pause(ms: number) { return new Promise((resolve) => setTimeout(resolve, ms)) }
+
+async function payPartner(withPhone = false) {
+  if (busy.value || !props.plan) return
+  if (withPhone) {
+    phoneTouched.value = true
+    if (!country.value) { error.value = 'Choisis ton pays.'; return }
+    if (!nationalPhone.value) { error.value = partnerPhoneError.value || 'Saisis ton numéro de téléphone.'; return }
+  }
+  error.value = ''
+  busy.value = true
+  step.value = 'partner'
+  const shown = Date.now()
+  try {
+    const body: Record<string, string> = {
+      plan: props.plan.code,
+      method: 'partner',
+      client_reference: clientReference,
+      series: props.seriesSlug || '',
+    }
+    if (withPhone && country.value) {
+      body.country = country.value.code
+      body.phone = nationalPhone.value
+      localStorage.setItem(LAST_COUNTRY, country.value.code)
+    }
+    const result = await api<PaymentResult>('payments/checkout', { method: 'POST', body })
+    const returnTo = props.seriesSlug ? `/serie/${props.seriesSlug}` : route.fullPath
+    if (result.status === 'completed') {
+      // Cas rare (total offert) : déjà confirmé par le serveur.
+      savePendingPayment(result.id, returnTo)
+      emit('close')
+      await navigateTo({ path: '/paiement/retour', query: { tx: result.id, mode: 'partner' } })
+      return
+    }
+    if (!result.redirect_url || !result.redirect_url.startsWith('https://')) {
+      throw new ApiError('La page de paiement n’a pas pu être ouverte. Réessaie.')
+    }
+    savePendingPayment(result.id, returnTo)
+    await pause(Math.max(0, 1200 - (Date.now() - shown)))
+    window.location.assign(result.redirect_url)
+  } catch (e) {
+    const err = e as ApiError
+    clientReference = randomReference()
+    busy.value = false
+    if (err.code === 'PHONE_REQUIRED' || err.code === 'BAD_PHONE' || err.fields?.country) {
+      // Une seule fois : le numéro est ensuite gardé dans le profil.
+      if (!country.value) country.value = countries.value.find((c) => c.code === lastCode.value) || countries.value.find((c) => c.code === 'CG') || null
+      error.value = err.code === 'PHONE_REQUIRED' ? '' : err.message
+      step.value = 'partner-phone'
+      return
+    }
+    error.value = err.message
+    step.value = 'error'
+  }
+}
+
 async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
   if (busy.value || !props.plan) return
   if (kind === 'mobile_money' && !country.value) return
@@ -249,7 +335,7 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
 </script>
 
 <template>
-  <AppModal :open="open" :title="step === 'country' ? 'Dans quel pays es-tu ?' : step === 'method' ? 'Comment veux-tu payer ?' : step === 'card' ? 'Carte bancaire' : 'Paiement'" :closable="step !== 'redirect'" @close="emit('close')">
+  <AppModal :open="open" :title="step === 'partner' ? 'Paiement sécurisé' : step === 'partner-phone' ? 'Ton numéro de téléphone' : step === 'country' ? 'Dans quel pays es-tu ?' : step === 'method' ? 'Comment veux-tu payer ?' : step === 'card' ? 'Carte bancaire' : 'Paiement'" :closable="step !== 'redirect' && step !== 'partner'" @close="emit('close')">
     <p v-if="plan && step !== 'country'" class="muted plan-line">{{ plan.name }} · <b>{{ planPrice(plan) }}</b></p>
 
     <div v-if="step === 'loading'" class="center pad"><BrandLoader :size="64" /></div>
@@ -257,6 +343,53 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
     <div v-else-if="step === 'error'" class="stack">
       <p class="alert alert-error">{{ error }}</p>
       <button type="button" class="btn btn-ghost" @click="start">Réessayer</button>
+    </div>
+
+    <div v-else-if="step === 'partner'" class="partner center stack" role="status" aria-live="polite">
+      <div class="partner-shield" aria-hidden="true">
+        <span class="ring" /><span class="ring" />
+        <AppIcon name="lock" :size="30" />
+      </div>
+      <h3 class="partner-title">Redirection en cours…</h3>
+      <p class="muted">
+        Tu vas être redirigé vers la page sécurisée de notre partenaire {{ partnerTitle }} pour régler ton abonnement.
+      </p>
+      <div class="partner-ways" aria-label="Moyens acceptés">
+        <span class="brand-chip"><AppIcon name="phone" :size="15" /> Mobile Money</span>
+        <span v-for="b in DEFAULT_BRANDS" :key="b.code" class="brand-chip">
+          <svg viewBox="0 0 24 24" :style="{ color: BRAND_LOGOS[b.code]?.hex }" aria-hidden="true"><path :d="BRAND_LOGOS[b.code]?.path" /></svg>
+          {{ b.name }}
+        </span>
+      </div>
+      <div class="partner-bar" aria-hidden="true"><i /></div>
+      <p class="small-note faint">Une fois le paiement validé, tu reviendras automatiquement sur MelDrama et ton accès Premium sera activé.</p>
+    </div>
+
+    <div v-else-if="step === 'partner-phone'" class="stack">
+      <p class="muted">Indique ton numéro de téléphone une seule fois : il sert à ton reçu et au paiement Mobile Money sur la page sécurisée.</p>
+      <div class="field">
+        <label for="partner-country">Pays</label>
+        <select id="partner-country" class="input" :value="country?.code || ''" @change="selectPhoneCountry(($event.target as HTMLSelectElement).value)">
+          <option value="" disabled>Choisis ton pays</option>
+          <option v-for="c in phoneCountries" :key="c.code" :value="c.code">{{ c.flag }} {{ c.name }} ({{ c.dial_code }})</option>
+        </select>
+      </div>
+      <div v-if="country" class="field">
+        <label for="partner-phone">Numéro de téléphone</label>
+        <div class="phone-input" :class="{ invalid: partnerPhoneError }">
+          <span class="dial">{{ country.flag }} {{ country.dial_code }}</span>
+          <input
+            id="partner-phone" :value="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="20"
+            :placeholder="phonePlaceholder" @blur="phoneTouched = true" @input="onPhoneInput" @keydown.enter="payPartner(true)"
+          >
+        </div>
+        <p v-if="partnerPhoneError" class="field-error" role="alert">{{ partnerPhoneError }}</p>
+      </div>
+      <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
+      <button type="button" class="btn btn-primary btn-block" :disabled="busy || !country || !nationalPhone" @click="payPartner(true)">
+        <span v-if="busy" class="spinner small" /> <AppIcon v-else name="lock" :size="18" />
+        Continuer vers le paiement sécurisé
+      </button>
     </div>
 
     <div v-else-if="step === 'method'" class="stack">
@@ -425,6 +558,19 @@ async function pay(kind: 'mobile_money' | 'card' = 'mobile_money') {
 
 <style scoped>
 .plan-line { margin-bottom: 12px; }
+/* Redirection vers la page du partenaire */
+.partner { padding: 10px 0 4px; text-align: center; align-items: center; }
+.partner-shield { position: relative; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #e0262b, #ff7a1a); box-shadow: 0 12px 28px rgba(224, 38, 43, .3); }
+.partner-shield .ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(224, 38, 43, .45); animation: partner-ring 1.8s ease-out infinite; }
+.partner-shield .ring + .ring { animation-delay: .9s; }
+.partner-title { margin: 6px 0 0; font-size: 1.15rem; font-weight: 700; }
+.partner p { max-width: 380px; margin: 0 auto; line-height: 1.5; }
+.partner-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.partner-bar { width: 100%; max-width: 260px; height: 4px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.partner-bar i { display: block; height: 100%; width: 40%; border-radius: 4px; background: var(--primary); animation: partner-bar 1.2s var(--ease, ease) infinite; }
+@keyframes partner-ring { from { transform: scale(1); opacity: .9; } to { transform: scale(1.7); opacity: 0; } }
+@keyframes partner-bar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { .partner-shield .ring, .partner-bar i { animation: none; } }
 .pad { padding: 28px 0; text-align: center; }
 .label { font-size: .75rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); margin-top: 6px; }
 .list { display: flex; flex-direction: column; gap: 4px; max-height: 52dvh; overflow: auto; margin-inline: -6px; padding-inline: 6px; }

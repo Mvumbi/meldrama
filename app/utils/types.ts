@@ -93,7 +93,7 @@ export interface PaymentCountry {
 export interface PaymentResult {
   id: string
   status: 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled' | 'expired' | 'refunded'
-  method: 'mobile_money' | 'card'
+  method: 'mobile_money' | 'card' | 'partner'
   amount: number
   currency: string
   amount_usd?: number | null
@@ -101,6 +101,8 @@ export interface PaymentResult {
   redirect_url: string | null
   /** "ussd" : validation sur le téléphone (aucune page à ouvrir) ; "redirect" : page sécurisée du partenaire. */
   flow?: 'ussd' | 'redirect'
+  /** Page de paiement du partenaire (Chariow) : Mobile Money ou carte, au choix du client. */
+  partner?: string | null
   phone?: string | null
   operator?: string | null
   subscription: SubscriptionStatus | null

@@ -23,12 +23,15 @@ const acting = ref<'' | 'retry' | 'cancel'>('')
 const actionError = ref('')
 
 const ussd = computed(() => route.query.mode === 'ussd')
+// Retour de la page sécurisée du partenaire (Chariow) : Mobile Money ou carte réglés là-bas.
+const partner = computed(() => route.query.mode === 'partner')
 const operatorName = computed(() => (typeof route.query.op === 'string' ? route.query.op.slice(0, 40) : ''))
 const maskedPhone = ref(typeof route.query.tel === 'string' && /^[0-9•]{4,20}$/.test(route.query.tel) ? `+${route.query.tel}` : '')
 
 let poll: ReturnType<typeof setInterval> | undefined
 let tick: ReturnType<typeof setInterval> | undefined
 let startedAt = Date.now()
+const startedAtView = ref(Date.now())
 let lateUntil = 0 // après l'échec affiché, on vérifie encore quelques secondes (validation de dernière seconde)
 
 // ---------------------------------------------------------------- Compte à rebours (heure du serveur)
@@ -176,7 +179,7 @@ async function check() {
 
   // Échec déjà affiché et délai de rattrapage terminé : on arrête de vérifier.
   if (state.value === 'failed' && Date.now() > lateUntil) return stop()
-  if (!ussd.value && Date.now() - startedAt > 3 * 60 * 1000) { state.value = 'timeout'; return stop() }
+  if (!ussd.value && Date.now() - startedAt > (partner.value ? 5 : 3) * 60 * 1000) { state.value = 'timeout'; return stop() }
 
   try {
     const payment = await api<PaymentResult>(`payments/${pending.id}`)
@@ -203,6 +206,7 @@ async function check() {
 function startTracking() {
   stop()
   startedAt = Date.now()
+  startedAtView.value = startedAt
   check()
   // Mobile Money : vérification toutes les 2 s pour ouvrir l'accès dès la validation.
   poll = setInterval(check, ussd.value ? 2000 : 4000)
@@ -316,6 +320,10 @@ useSeoMeta({ title: 'Paiement', robots: 'noindex' })
         <BrandLoader :size="80" />
         <h1>Vérification du paiement…</h1>
         <p class="muted">Garde cette page ouverte quelques secondes.</p>
+        <template v-if="partner && now - startedAtView > 25000">
+          <p class="hint">Tu as quitté la page de paiement sans la terminer ? Ton accès s’activera dès que le paiement sera validé.</p>
+          <NuxtLink to="/premium" class="btn btn-ghost btn-sm">Revenir aux offres</NuxtLink>
+        </template>
       </template>
 
       <template v-else-if="state === 'success'">
