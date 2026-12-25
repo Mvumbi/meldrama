@@ -56,20 +56,23 @@ const chartCurrency = ref<string>('')
 const shownCurrency = computed(() => chartCurrency.value || k.value?.main_currency || 'XAF')
 const revenuePoints = computed(() => data.value?.charts.revenue_by_currency?.[shownCurrency.value] || data.value?.charts.revenue || [])
 const shownTotal = computed(() => {
-  // Une devise peut venir de deux canaux (CDF : Reeserva et Chariow) : on additionne.
+  // Une devise peut venir de plusieurs canaux : on additionne.
   const sum = (k.value?.channels || []).flatMap((c) => c.currencies)
     .filter((c) => c.currency === shownCurrency.value)
     .reduce((total, c) => total + (c.amount || 0), 0)
   return money(sum, shownCurrency.value)
 })
 const revenueFormat = (v: number) => money(v, shownCurrency.value)
-// Mobile Money : Reeserva et page Chariow.
+// Mobile Money : page Chariow (et l'ancien Mobile Money direct s'il apparaît encore).
 const mmCount = computed(() => (k.value?.channels || []).filter((c) => c.key === 'mobile_money' || c.key === 'partner')
   .reduce((total, c) => total + c.count, 0))
 const cardCount = computed(() => k.value?.channels?.find((c) => c.key === 'card')?.count || 0)
 const periodLabel = computed(() => {
   const p = data.value?.period
-  return p ? `du ${dateTime(p.start, false)} au ${dateTime(p.end, false)}` : ''
+  if (!p) return ''
+  // Un seul jour (filtre « Aujourd'hui » ou dates identiques).
+  if (p.start === p.end) return `le ${dateTime(p.start, false)}`
+  return `du ${dateTime(p.start, false)} au ${dateTime(p.end, false)}`
 })
 </script>
 
@@ -243,24 +246,24 @@ const periodLabel = computed(() => {
 
 <style scoped>
 .period-txt { font-size: .88rem; }
-.totals { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-.total { display: flex; align-items: flex-start; gap: 14px; padding: 18px 20px; }
-.total-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; }
+.totals { display: grid; gap: clamp(12px, 1.4vw, 16px); grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.total { display: flex; align-items: flex-start; gap: clamp(10px, 1.2vw, 14px); }
+.total-icon { width: clamp(36px, 3vw, 42px); height: clamp(36px, 3vw, 42px); border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; }
 .total-icon.partner { background: rgba(46, 157, 79, .14); color: #2e9d4f; }
 .total-icon.card { background: rgba(61, 90, 128, .14); color: #3d5a80; }
 .total-body { flex: 1; min-width: 0; }
-.total-label { margin: 0; font-size: .86rem; font-weight: 700; }
+.total-label { margin: 0; font-size: .86rem; font-weight: 700; overflow-wrap: anywhere; }
 .total-label small { color: var(--muted); font-weight: 500; }
-.total-amount { margin: 4px 0 2px; font-size: 1.6rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; }
-.total-body .adm-sub { margin: 0; }
-.total-cur { font-size: .74rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+.total-amount { margin: 4px 0 2px; font-size: clamp(1.25rem, 1rem + 1vw, 1.6rem); overflow-wrap: anywhere; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; }
+.total-body .adm-sub { margin: 0; overflow-wrap: anywhere; }
+.total-cur { flex-shrink: 0; font-size: .74rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
 .todo {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; padding: 10px 12px;
   border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
 }
 .todo-title { display: inline-flex; align-items: center; gap: 6px; font-size: .84rem; font-weight: 750; margin-right: 4px; }
 .todo-item {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 8px 0 12px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; max-width: 100%; padding: 0 8px 0 12px; border-radius: 999px;
   font-size: .82rem; font-weight: 600; color: var(--text); background: var(--surface-2); border: 1px solid transparent;
 }
 .todo-item b { font-weight: 800; }
@@ -273,12 +276,15 @@ const periodLabel = computed(() => {
 }
 .nowrap { white-space: nowrap; }
 .rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.rank li { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.rank li { display: flex; align-items: center; gap: clamp(8px, 1vw, 12px); min-width: 0; }
 .rank-n { width: 22px; text-align: center; font-weight: 800; color: var(--muted); flex-shrink: 0; }
 .rank-t { flex: 1; min-width: 0; font-weight: 650; }
 .rank-t a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rank-t a:hover { color: var(--primary); }
-.rank-v { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rank-v { flex-shrink: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 400px) {
+  .rank-v small { display: none; }
+}
 .rank-v small { color: var(--muted); font-weight: 500; }
 .skeleton { height: 128px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .55; } }

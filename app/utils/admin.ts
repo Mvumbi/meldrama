@@ -2,7 +2,7 @@
 
 export interface Point { date: string; value: number }
 export interface Money { currency: string; amount: number; fees?: number; net?: number; count?: number }
-/** Encaissements d'un canal : Mobile Money (Reeserva : XAF, XOF, CDF ; Chariow : devise de la boutique) ou carte (MaishaPay : USD). */
+/** Encaissements d'un canal : Mobile Money (Chariow : devise de la boutique) ou carte (MaishaPay : USD). */
 export interface Channel { key: 'mobile_money' | 'card' | 'partner'; label: string; provider: string; count: number; currencies: Money[] }
 /** Total depuis le début chez un prestataire (Chariow dans la devise de sa boutique, MaishaPay en dollars). */
 export interface ProviderTotal { key: 'partner' | 'card'; label: string; currency: string; count: number; amount: number; fees: number; net: number }
@@ -106,6 +106,7 @@ export const STATUS_META: Record<string, { label: string; tone: 'good' | 'bad' |
 }
 
 export const PERIODS = [
+  { days: 1, label: "Aujourd'hui" },
   { days: 7, label: '7 jours' },
   { days: 30, label: '30 jours' },
   { days: 90, label: '90 jours' },

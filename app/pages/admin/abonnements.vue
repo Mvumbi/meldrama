@@ -19,6 +19,7 @@ const page = ref(1)
 const search = ref('')
 const state = ref('active')
 const source = ref('')
+const started = ref('')
 const data = ref<Page | null>(null)
 const error = ref('')
 const loading = ref(true)
@@ -28,7 +29,8 @@ async function load() {
   error.value = ''
   try {
     data.value = await api<Page>('admin/subscriptions', {
-      query: { page: page.value, page_size: PAGE_SIZE, search: search.value.trim(), state: state.value, source: source.value },
+      query: { page: page.value, page_size: PAGE_SIZE, search: search.value.trim(), state: state.value, source: source.value,
+        started_days: started.value },
     })
   } catch (e) {
     error.value = (e as Error).message
@@ -38,9 +40,19 @@ async function load() {
 }
 let timer: ReturnType<typeof setTimeout> | undefined
 watch(search, () => { clearTimeout(timer); timer = setTimeout(() => { page.value = 1; load() }, 350) })
-watch([state, source], () => { page.value = 1; load() })
+watch([state, source, started], () => { page.value = 1; load() })
 watch(page, load)
 onMounted(load)
+
+// Export PDF de la liste, avec les filtres affichés.
+const exportUrl = computed(() => {
+  const params = new URLSearchParams({ report: 'subscriptions' })
+  if (search.value.trim()) params.set('search', search.value.trim())
+  if (state.value) params.set('state', state.value)
+  if (source.value) params.set('source', source.value)
+  if (started.value) params.set('started_days', started.value)
+  return `/api/admin/export/pdf?${params.toString()}`
+})
 
 const STATE_META = { active: ['En cours', 'good'], upcoming: ['À venir', 'info'], ended: ['Terminé', ''] } as const
 
@@ -82,6 +94,17 @@ async function revoke(s: Sub) {
         <option value="payment">Paiement</option>
         <option value="admin">Offert par l'équipe</option>
       </select>
+      <select v-model="started" class="adm-input adm-select" aria-label="Date de début">
+        <option value="">Toutes les dates</option>
+        <option value="1">Commencés aujourd'hui</option>
+        <option value="7">Commencés sous 7 jours</option>
+        <option value="30">Commencés sous 30 jours</option>
+        <option value="90">Commencés sous 90 jours</option>
+        <option value="365">Commencés sous 12 mois</option>
+      </select>
+      <a v-if="admin.can('reports.export')" :href="exportUrl" class="btn btn-ghost btn-sm" download>
+        <AppIcon name="download" :size="15" /> Exporter en PDF
+      </a>
     </div>
     <p class="muted hint">Pour offrir Premium, ouvrez la fiche de l'utilisateur (Utilisateurs) puis « Offrir Premium ».</p>
 

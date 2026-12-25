@@ -36,9 +36,9 @@ const tone = computed(() => {
 </template>
 
 <style scoped>
-.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.kpi-label { color: var(--muted); font-size: .88rem; font-weight: 650; }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: clamp(12px, 1.3vw, 16px); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.kpi-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; }
+.kpi-label { min-width: 0; color: var(--muted); font-size: .88rem; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
 .kpi-icon { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: var(--primary); background: color-mix(in srgb, var(--primary) 11%, transparent); flex-shrink: 0; }
 .kpi-value { font-size: clamp(1.25rem, .8vw + .95rem, 1.55rem); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .kpi-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 20px; }
@@ -48,5 +48,8 @@ const tone = computed(() => {
 .chg.flat { color: var(--muted); background: var(--surface-2); }
 html.theme-dark .chg.up { color: #5ad08e; }
 html.theme-dark .chg.down { color: #ff7b7b; }
-.kpi-sub { color: var(--muted); font-size: .8rem; }
+.kpi-sub { min-width: 0; color: var(--muted); font-size: .8rem; line-height: 1.35; overflow-wrap: anywhere; }
+@media (max-width: 400px) {
+  .kpi-icon { width: 26px; height: 26px; border-radius: 8px; }
+}
 </style>

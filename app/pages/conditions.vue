@@ -61,7 +61,7 @@ useSeoMeta({
     <ul>
       <li>Les prix sont affichés en dollars américains (USD). Par carte bancaire, tu paies en dollars ; ta banque peut ajouter des frais de change.</li>
       <li>Par Mobile Money, le montant est débité dans la monnaie de ton pays (francs CFA, francs congolais…), au montant affiché avant de payer.</li>
-      <li>Les paiements sont traités par nos partenaires Reeserva (Mobile Money) et MaishaPay (carte). MelDrama ne voit jamais ton numéro de carte ni ton code secret.</li>
+      <li>Les paiements sont traités par nos partenaires Chariow (Mobile Money) et MaishaPay (carte). MelDrama ne voit jamais ton numéro de carte ni ton code secret.</li>
       <li>Nous pouvons modifier les prix. Un changement ne s’applique jamais à une offre déjà payée.</li>
     </ul>
 

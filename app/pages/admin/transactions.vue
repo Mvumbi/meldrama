@@ -114,8 +114,9 @@ const countries = computed(() => {
           </select>
           <select v-model="filters.method" class="adm-input adm-select" aria-label="Moyen de paiement">
             <option value="">Tous les moyens</option>
-            <option value="mobile_money">Mobile Money</option>
-            <option value="card">Carte bancaire</option>
+            <option value="partner">Mobile Money (Chariow)</option>
+            <option value="card">Carte bancaire (MaishaPay)</option>
+            <option value="mobile_money">Ancien Mobile Money</option>
           </select>
           <select v-model="filters.currency" class="adm-input adm-select" aria-label="Devise">
             <option value="">Toutes les devises</option>

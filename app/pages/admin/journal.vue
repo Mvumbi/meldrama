@@ -88,6 +88,7 @@ function describe(e: Entry) {
       </select>
       <select v-model="days" class="adm-input adm-select" aria-label="Période">
         <option value="">Depuis le début</option>
+        <option value="1">Aujourd'hui</option>
         <option value="7">7 derniers jours</option>
         <option value="30">30 derniers jours</option>
         <option value="90">90 derniers jours</option>

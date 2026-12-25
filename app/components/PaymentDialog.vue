@@ -9,10 +9,8 @@ import type { PaymentCountry, PaymentOperator, PaymentResult, Plan } from '~/uti
  * - Carte bancaire → page sécurisée MaishaPay (parcours carte ci-dessous).
  * Retour sur /paiement/retour, l'accès est ouvert après vérification par le serveur.
  *
- * Sinon, paiement en deux moyens :
- * - Carte bancaire (tous les pays) : type de carte → montant en dollars → page sécurisée MaishaPay.
- * - Mobile Money (Reeserva) : pays → opérateur et numéro → demande de paiement envoyée sur le téléphone,
- *   le client valide avec son code secret, puis la page de retour suit la confirmation.
+ * Carte bancaire (tous les pays) : type de carte → montant en dollars → page sécurisée MaishaPay.
+ * L'ancien Mobile Money direct (pays → opérateur → numéro) ne sert que si le serveur le réactive.
  * Le montant est fixé par le serveur ; l'accès n'est ouvert qu'après confirmation par le prestataire.
  * MelDrama ne voit jamais le numéro de carte ni le code secret Mobile Money.
  */

@@ -36,7 +36,6 @@ export const ADMIN_PAGES = [
   { to: '/admin/bannieres', label: 'Bannières', icon: 'image', permission: 'series.view' },
   { to: '/admin/transactions', label: 'Transactions', icon: 'receipt', permission: 'transactions.view' },
   { to: '/admin/tarifs', label: 'Tarifs', icon: 'card', permission: 'pricing.manage' },
-  { to: '/admin/paiements', label: 'Pays et opérateurs', icon: 'wallet', permission: 'payments.manage' },
   { to: '/admin/prestataires', label: 'Journaux paiement', icon: 'activity', permission: 'payments.manage' },
   { to: '/admin/utilisateurs', label: 'Utilisateurs', icon: 'users', permission: 'users.view' },
   { to: '/admin/abonnements', label: 'Abonnements', icon: 'crown', permission: 'users.view' },

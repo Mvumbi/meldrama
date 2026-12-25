@@ -94,6 +94,17 @@ async function createUser(value: Record<string, unknown>) {
   }
 }
 
+// Export PDF de la liste, avec les filtres affichés.
+const canExport = computed(() => admin.can('reports.export'))
+const exportUrl = computed(() => {
+  const params = new URLSearchParams({ report: 'users', ordering: ordering.value })
+  if (search.value.trim()) params.set('search', search.value.trim())
+  if (filter.value) params.set('filter', filter.value)
+  if (country.value) params.set('country', country.value)
+  if (joined.value) params.set('joined_days', joined.value)
+  return `/api/admin/export/pdf?${params.toString()}`
+})
+
 async function purge() {
   purging.value = true
   try {
@@ -129,6 +140,7 @@ async function purge() {
       </select>
       <select v-model="joined" class="adm-input adm-select" aria-label="Date d'inscription">
         <option value="">Toutes les inscriptions</option>
+        <option value="1">Inscrits aujourd'hui</option>
         <option value="7">Inscrits sous 7 jours</option>
         <option value="30">Inscrits sous 30 jours</option>
         <option value="90">Inscrits sous 90 jours</option>
@@ -147,6 +159,9 @@ async function purge() {
       <button v-if="activeFilters" type="button" class="btn btn-ghost btn-sm" @click="resetFilters">
         <AppIcon name="close" :size="15" /> Réinitialiser ({{ activeFilters }})
       </button>
+      <a v-if="canExport" :href="exportUrl" class="btn btn-ghost btn-sm" download>
+        <AppIcon name="download" :size="15" /> Exporter en PDF
+      </a>
       <button v-if="admin.can('users.manage')" type="button" class="btn btn-ghost btn-sm" @click="openPurge">
         <AppIcon name="trash" :size="15" /> Inscriptions robots
       </button>

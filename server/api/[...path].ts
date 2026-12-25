@@ -58,7 +58,7 @@ const ALLOWED_QUERY = new Set([
   'page', 'page_size', 'search', 'category', 'watched', 'liked',
   // Filtres du tableau de bord
   'days', 'start', 'end', 'status', 'method', 'country', 'currency', 'series', 'ordering', 'filter', 'action', 'joined_days',
-  'state', 'source', 'user', 'failed', 'hours',
+  'state', 'source', 'user', 'failed', 'hours', 'started_days',
 ])
 
 export default defineEventHandler(async (event) => {

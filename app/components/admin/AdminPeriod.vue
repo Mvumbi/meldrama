@@ -1,5 +1,5 @@
 <!--
-  Choix de la période : raccourcis (7 j, 30 j, 90 j, 12 mois) ou dates précises.
+  Choix de la période : raccourcis (aujourd'hui, 7 j, 30 j, 90 j, 12 mois) ou dates précises.
   La période est partagée entre les pages du tableau de bord (useAdmin).
 -->
 <script setup lang="ts">
@@ -77,9 +77,9 @@ onBeforeUnmount(() => document.removeEventListener('click', onDoc))
 
 <style scoped>
 .period-wrap { position: relative; max-width: 100%; }
-.period { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.period { display: inline-flex; padding: 4px; gap: 3px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .period::-webkit-scrollbar { display: none; }
-.period button { min-height: 30px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: .85rem; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.period button { min-height: 2.35rem; padding: 0 .85rem; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: .88rem; font-weight: 650; cursor: pointer; white-space: nowrap; }
 .period button:hover { color: var(--text); }
 .period button.on { background: var(--text); color: var(--bg); }
 .custom { display: inline-flex; align-items: center; gap: 6px; }
@@ -92,5 +92,9 @@ onBeforeUnmount(() => document.removeEventListener('click', onDoc))
 .actions { display: flex; justify-content: flex-end; gap: 8px; }
 @media (max-width: 760px) {
   .pop { left: 0; right: 0; width: auto; }
+  /* Téléphone : la barre prend toute la largeur, les choix se partagent l'espace (défilement si besoin). */
+  .period-wrap { width: 100%; }
+  .period { display: flex; flex-wrap: wrap; width: 100%; overflow: visible; }
+  .period button { flex: 1 1 auto; padding: 0 .7rem; }
 }
 </style>

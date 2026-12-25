@@ -87,7 +87,7 @@ useSeoMeta({
 
     <h2 id="paiements">5. Paiements</h2>
     <p>
-      Les paiements sont traités par nos partenaires : <b>Reeserva</b> pour le Mobile Money et <b>MaishaPay</b> (page sécurisée CyberSource)
+      Les paiements sont traités par nos partenaires : <b>Chariow</b> pour le Mobile Money et <b>MaishaPay</b> (page sécurisée CyberSource)
       pour la carte bancaire. Tu saisis ta carte sur leur page sécurisée : MelDrama ne voit et ne conserve jamais ton numéro de carte,
       sa date ni son code. Pour le Mobile Money, tu valides le paiement sur ton téléphone avec ton code secret, que nous ne voyons jamais.
       Nous recevons seulement le résultat du paiement (réussi ou non), son montant et une référence.
@@ -98,7 +98,7 @@ useSeoMeta({
     <ul>
       <li>hébergement de l’API et de la base de données (serveur privé virtuel) et du site web (Vercel) ;</li>
       <li>diffusion des vidéos (réseau de diffusion de contenu Bunny) ;</li>
-      <li>paiement (Reeserva, MaishaPay) ;</li>
+      <li>paiement (Chariow, MaishaPay) ;</li>
       <li>envoi des emails (codes et notifications) ;</li>
       <li>Google, si tu utilises la connexion avec Google.</li>
     </ul>

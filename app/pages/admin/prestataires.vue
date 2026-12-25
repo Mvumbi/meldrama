@@ -58,7 +58,7 @@ const json = (v: unknown) => JSON.stringify(v, null, 2)
       <button type="button" role="tab" :aria-selected="tab === 'calls'" :class="{ on: tab === 'calls' }" @click="tab = 'calls'">Appels aux prestataires</button>
     </div>
     <p class="muted hint">
-      Trace technique des paiements (Reeserva, MaishaPay) : utile quand un client dit avoir payé. Aucune clé n'est enregistrée et les numéros sont masqués.
+      Trace technique des paiements (Chariow, MaishaPay) : utile quand un client dit avoir payé. Aucune clé n'est enregistrée et les numéros sont masqués.
     </p>
 
     <div class="adm-toolbar">

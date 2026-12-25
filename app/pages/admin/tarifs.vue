@@ -109,6 +109,8 @@ function savePrice(plan: PricingPlan) {
 }
 
 const usd = (n: number) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)
+// Export PDF de la grille tarifaire (permission « export »).
+const canExport = computed(() => useAdmin().can('reports.export'))
 </script>
 
 <template>
@@ -116,6 +118,11 @@ const usd = (n: number) => new Intl.NumberFormat('fr-FR', { minimumFractionDigit
     <StateMessage v-if="error" icon="info" :title="error" action="Réessayer" @action="load" />
 
     <template v-else-if="data">
+      <div v-if="canExport" class="export-bar">
+        <a href="/api/admin/export/pdf?report=pricing" class="btn btn-ghost btn-sm" download>
+          <AppIcon name="download" :size="15" /> Exporter la grille en PDF
+        </a>
+      </div>
       <section class="adm-card">
         <div class="adm-card-head">
           <h2>Taux de change</h2>
@@ -213,6 +220,7 @@ const usd = (n: number) => new Intl.NumberFormat('fr-FR', { minimumFractionDigit
 </template>
 
 <style scoped>
+.export-bar { display: flex; justify-content: flex-end; margin-bottom: 12px; }
 .small { font-size: .85rem; }
 .intro { margin-bottom: 14px; max-width: 70ch; line-height: 1.5; }
 .rate-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 10px; }
