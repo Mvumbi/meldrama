@@ -16,7 +16,6 @@ const RULES: Array<{ method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; pattern: RegEx
   { method: 'GET', pattern: /^payments\/countries\/$/ },
   { method: 'GET', pattern: new RegExp(`^payments/${UUID}/$`) },
   { method: 'POST', pattern: /^payments\/checkout\/$/ },
-  { method: 'POST', pattern: new RegExp(`^payments/${UUID}/(cancel|retry)/$`) },
   { method: 'GET', pattern: /^auth\/me\/$/ },
   { method: 'PATCH', pattern: /^auth\/me\/$/ },
   { method: 'POST', pattern: /^auth\/password\/reset\/(verify\/|confirm\/)?$/ },

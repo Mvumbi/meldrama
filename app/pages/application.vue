@@ -64,7 +64,7 @@ useHead({
   script: [{
     key: 'ld-app',
     type: 'application/ld+json',
-    innerHTML: JSON.stringify({
+    innerHTML: jsonLd({
       '@context': 'https://schema.org',
       '@graph': [
         {

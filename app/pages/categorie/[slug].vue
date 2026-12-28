@@ -32,7 +32,7 @@ useHead({
   script: [{
     key: 'ld-category',
     type: 'application/ld+json',
-    innerHTML: computed(() => JSON.stringify({
+    innerHTML: computed(() => jsonLd({
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
       name: category.value ? `Séries ${category.value.name}` : 'Catégorie',

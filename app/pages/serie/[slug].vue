@@ -89,7 +89,7 @@ useHead({
       const d = detail.value
       if (!d) return '{}'
       const firstCategory = d.categories[0]
-      return JSON.stringify({
+      return jsonLd({
         '@context': 'https://schema.org',
         '@graph': [
           {

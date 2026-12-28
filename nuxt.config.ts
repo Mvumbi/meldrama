@@ -7,16 +7,22 @@ import { obfuscatePlugin } from './build/obfuscate'
 
 const apiBase = (process.env.NUXT_API_BASE || 'http://localhost:8000').replace(/\/+$/, '')
 const apiOrigin = new URL(apiBase).origin
-// Adresse publique du site (liens canoniques, sitemap, partage, anti-CSRF).
-// Ordre : NUXT_PUBLIC_SITE_URL, sinon le domaine de production fourni par Vercel, sinon le local.
-const vercelDomain = process.env.VERCEL_ENV === 'production' ? process.env.VERCEL_PROJECT_PRODUCTION_URL : ''
-const siteUrl = (process.env.NUXT_PUBLIC_SITE_URL || (vercelDomain ? `https://${vercelDomain}` : 'http://localhost:3000')).replace(/\/+$/, '')
-// Le site est-il servi en HTTPS ? (Vercel : toujours.) Décide des cookies « Secure », de HSTS et de
-// la mise à niveau des requêtes en https. On se fie au site, pas à l'API : en local (http://localhost)
-// avec l'API en ligne (https), le site doit rester en http pour fonctionner.
-const isHttpsSite = siteUrl.startsWith('https://') || Boolean(process.env.VERCEL)
-// Domaines supplémentaires autorisés pour les vidéos HLS (CDN), séparés par des espaces.
-const videoOrigins = (process.env.NUXT_VIDEO_ORIGINS || 'https:').split(/\s+/).filter(Boolean)
+// Adresse publique du site (liens canoniques, sitemap, partage, anti-CSRF) : NUXT_PUBLIC_SITE_URL,
+// lue AU MOMENT DE LA COMPILATION (elle fixe aussi la CSP, HSTS et le CORS). Sinon : le local.
+const siteUrl = (process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/+$/, '')
+// Le site est-il servi en HTTPS ? Décide des cookies « Secure », de HSTS et de la mise à niveau des
+// requêtes en https. On se fie au site, pas à l'API : en local (http://localhost) avec l'API en ligne
+// (https), le site doit rester en http pour fonctionner.
+const isHttpsSite = siteUrl.startsWith('https://')
+// Vidéos et miniatures (Bunny Stream) : seules ces adresses sont autorisées par la politique de sécurité,
+// pour la lecture (CDN de la bibliothèque) et l'envoi des vidéos depuis /admin (video.bunnycdn.com).
+// NUXT_VIDEO_ORIGINS (séparées par des espaces) remplace cette liste ; jamais « https: » tout court.
+const DEFAULT_VIDEO_ORIGINS = 'https://*.b-cdn.net https://video.bunnycdn.com'
+const videoOrigins = (process.env.NUXT_VIDEO_ORIGINS || DEFAULT_VIDEO_ORIGINS)
+  .split(/\s+/)
+  .filter((origin) => /^https:\/\/[\w.*-]+(:\d+)?$/.test(origin))
+// Connexion avec Google : script, styles, fenêtre et appels de Google Identity Services.
+const GOOGLE_GSI = 'https://accounts.google.com/gsi/'
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
@@ -165,11 +171,12 @@ export default defineNuxtConfig({
         // Google Identity Services (bouton « Continuer avec Google ») : script chargé par l'application
         // (autorisé par 'strict-dynamic'), feuille de style, fenêtre intégrée et appels de Google.
         'style-src': ["'self'", "'unsafe-inline'", 'https://accounts.google.com/gsi/style'],
-        'frame-src': ['https://accounts.google.com/gsi/'],
+        'frame-src': [GOOGLE_GSI],
         'font-src': ["'self'", 'data:'],
-        'img-src': ["'self'", 'data:', 'blob:', apiOrigin, 'https:'],
+        // Images : le site, l'API (affiches, bannières, logos) et le CDN vidéo (miniatures des épisodes).
+        'img-src': ["'self'", 'data:', 'blob:', apiOrigin, ...videoOrigins],
         'media-src': ["'self'", 'blob:', apiOrigin, ...videoOrigins],
-        'connect-src': ["'self'", apiOrigin, 'https://accounts.google.com/gsi/', ...videoOrigins],
+        'connect-src': ["'self'", apiOrigin, GOOGLE_GSI, ...videoOrigins],
         'worker-src': ["'self'", 'blob:'],
         'manifest-src': ["'self'"],
         'upgrade-insecure-requests': isHttpsSite,

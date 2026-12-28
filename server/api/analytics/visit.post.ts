@@ -1,11 +1,13 @@
 /**
  * Mesure d'audience du site : une page vue → transmise à Django avec l'origine géographique
- * fournie par Vercel (pays, région, ville) et un identifiant de visiteur anonyme.
+ * fournie par Cloudflare (pays, et région/ville si « Add visitor location headers » est activé)
+ * et un identifiant de visiteur anonyme.
  *
  * - L'identifiant est un nombre aléatoire dans un cookie httpOnly (aucune donnée personnelle).
  *   Django n'en garde qu'une empreinte irréversible.
- * - La géolocalisation vient des en-têtes de Vercel ; elle n'est acceptée par Django qu'avec
- *   le secret partagé du proxy (impossible à falsifier depuis le navigateur).
+ * - La géolocalisation vient des en-têtes de Cloudflare, lus par ce serveur seulement ; Django ne les
+ *   accepte qu'avec le secret partagé du proxy (impossible à falsifier depuis le navigateur). Ce n'est
+ *   qu'une statistique : rien de sensible ne dépend de ces valeurs.
  */
 import { randomUUID } from 'node:crypto'
 
@@ -29,14 +31,13 @@ export default defineEventHandler(async (event) => {
   }
 
   const headers: Record<string, string> = {}
-  // En-têtes géographiques uniquement sur Vercel (ailleurs, un visiteur pourrait les inventer).
-  const onVercel = Boolean(process.env.VERCEL)
-  const country = getRequestHeader(event, 'x-vercel-ip-country')
-  const region = getRequestHeader(event, 'x-vercel-ip-country-region')
-  const city = getRequestHeader(event, 'x-vercel-ip-city') // déjà encodée en URL par Vercel
-  if (onVercel && country) headers['X-MelDrama-Country'] = country.slice(0, 2)
-  if (onVercel && region) headers['X-MelDrama-Region'] = region.slice(0, 100)
-  if (onVercel && city) headers['X-MelDrama-City'] = city.slice(0, 200)
+  // Pays du visiteur selon Cloudflare (code ISO à 2 lettres ; « XX » ou « T1 » = inconnu ou Tor).
+  const country = (getRequestHeader(event, 'cf-ipcountry') || '').trim().toUpperCase()
+  const region = getRequestHeader(event, 'cf-region') || ''
+  const city = getRequestHeader(event, 'cf-ipcity') || ''
+  if (/^[A-Z]{2}$/.test(country) && country !== 'XX' && country !== 'T1') headers['X-MelDrama-Country'] = country
+  if (region) headers['X-MelDrama-Region'] = encodeURIComponent(region.slice(0, 100))
+  if (city) headers['X-MelDrama-City'] = encodeURIComponent(city.slice(0, 100))
 
   try {
     await callDjango(event, '/api/analytics/visit/', {

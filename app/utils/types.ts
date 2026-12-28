@@ -76,8 +76,6 @@ export interface Plan {
 
 export interface Playback { episode_id: number; series_slug: string; number: number; duration_seconds: number; hls_url: string; view_token?: string }
 
-export interface PaymentOperator { code: string; name: string; logo: string | null; color: string; prefixes: string[] }
-
 export interface PaymentCountry {
   code: string
   name: string
@@ -87,7 +85,6 @@ export interface PaymentCountry {
   phone_digits: number
   mobile_money: boolean
   card: boolean
-  operators: PaymentOperator[]
 }
 
 export interface PaymentResult {
@@ -99,17 +96,7 @@ export interface PaymentResult {
   amount_usd?: number | null
   plan: string
   redirect_url: string | null
-  /** "ussd" : validation sur le téléphone (aucune page à ouvrir) ; "redirect" : page sécurisée du partenaire. */
-  flow?: 'ussd' | 'redirect'
   /** Page de paiement du partenaire (Chariow) : Mobile Money ou carte, au choix du client. */
   partner?: string | null
-  phone?: string | null
-  operator?: string | null
   subscription: SubscriptionStatus | null
-  /** Mobile Money : secondes restantes pour valider sur le téléphone (calculées par le serveur). */
-  validation_seconds?: number | null
-  /** Durée totale accordée pour valider (secondes). */
-  validation_window?: number | null
-  /** Une nouvelle demande Mobile Money peut être renvoyée pour ce paiement. */
-  can_retry?: boolean
 }

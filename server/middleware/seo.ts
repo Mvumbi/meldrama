@@ -1,6 +1,6 @@
 /**
- * Référencement : les adresses de test de Vercel (*.vercel.app, aperçus de branches) ne doivent
- * pas être indexées par Google, sinon elles feraient doublon avec https://meldrama.com.
+ * Référencement : toute adresse autre que celle du site (IP du serveur, ancien domaine de test…)
+ * ne doit pas être indexée par Google, sinon elle ferait doublon avec https://meldrama.com.
  */
 export default defineEventHandler((event) => {
   const host = (getRequestHeader(event, 'host') || '').toLowerCase()
